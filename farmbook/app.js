@@ -43,7 +43,7 @@
   const previousRole = load("role", null);
   let role = previousRole || "Farmer";
   if (!Object.hasOwn(people,role)) role = "Farmer";
-  let custom = load("listings",[]), saved = load("saved",[]), view = "market";
+  let custom = load("listings",[]), saved = [], view = "market";
   if (!Array.isArray(custom)) custom = [];
   if (!Array.isArray(saved)) saved = [];
   const backend = window.FarmbookBackend;
@@ -56,7 +56,45 @@
   const isShared = () => connection !== "device";
   let session = {mode:isShared() ? "connecting" : "local"};
   let sharedListings = [], sharedThreads = [];
-  let personal = load("profile", {});
+  const registered = () => Boolean(session.account && !session.account.isAnonymous);
+  const localScope = () => isShared() ? connection+"."+(session.uid || "pending") : "";
+  const scopedKey = key => localScope() ? key+"."+localScope() : key;
+  let loadedUid = "", pendingRole = null;
+  let personal = isShared() ? {} : load("profile", {});
+  if (!isShared()) saved = load("saved",[]);
+  if (!Array.isArray(saved)) saved=[];
+  function restoreMemberState() {
+    if (!session.uid) return;
+    if (loadedUid!==session.uid) {
+      const legacyKey="preAccountsOwner."+connection;
+      const legacyOwner=load(legacyKey,null);
+      const ownsLegacy=session.account?.isAnonymous && (!legacyOwner || legacyOwner===session.uid);
+      if (ownsLegacy && !legacyOwner) {
+        for (const memberRole of Object.keys(people)) {
+          for (const type of ["draft","chats"]) {
+            const oldKey="flows."+type+"."+memberRole;
+            const legacy=load(oldKey,null);
+            if (legacy!==null && load(scopedKey(oldKey),null)===null) save(scopedKey(oldKey),legacy);
+          }
+        }
+        save(legacyKey,session.uid);
+      }
+      saved=load(scopedKey("saved"),ownsLegacy ? load("saved",[]) : []);
+      if (!Array.isArray(saved)) saved=[];
+      personal=load(scopedKey("profile"),ownsLegacy ? load("profile",{}) : {});
+      role=pendingRole || load(scopedKey("role"),ownsLegacy ? previousRole : null) || "Farmer";
+      if (!Object.hasOwn(people,role)) role="Farmer";
+      if (!personal || typeof personal!=="object") personal={};
+      loadedUid=session.uid;
+      save(scopedKey("role"),role);
+      pendingRole=null;
+    }
+    if (registered() && session.account.profile) {
+      const accountProfile=session.account.profile;
+      personal={name:accountProfile.name,place:accountProfile.place};
+      if (Object.hasOwn(people,accountProfile.role)) role=accountProfile.role;
+    }
+  }
   if (!personal || typeof personal !== "object") personal = {};
   function profile() {
     if (!isShared() && !personal.name) return people[role];
@@ -64,8 +102,10 @@
     return {name, place:personal.place || people[role].place, short:name.split(" ")[0],
       initials:name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase()};
   }
-  function updateProfile(name,place) {
-    personal = {name,place}; save("profile",personal);
+  async function updateProfile(name,place) {
+    if (registered()) await backend.saveProfile({name,place,role});
+    else if (isShared() && !session.uid) throw new Error("Wait for the market to connect.");
+    personal = {name,place}; save(scopedKey("profile"),personal);
     header(); if(view==="market") market();
   }
   function changeConnection(value) {
@@ -83,8 +123,14 @@
     const label = $("#market-connection"); if (label) label.textContent = stateLabel();
     if (view==="chat") Flows.renderChat($("#main"));
   }
-  const emptyFilters = () => ({category:"All",kind:"All",place:"All",saved:false,mine:false,query:""});
+  const emptyFilters = () => ({category:"All",kind:"All",place:"All",saved:false,mine:false,opportunities:false,query:""});
   let filters = emptyFilters();
+  const workspaces = {
+    Farmer:{title:"Ang iyong",accent:"Palengke.",description:"Sell your harvest, find buyers, or ask for farm support.", primary:"Sell my harvest",intent:"cropSale",browse:"Find crop buyers",match:i=>i.kind==="Buying" && i.category==="Crops"},
+    Buyer:{title:"Buyer",accent:"market.",description:"Set your buying price and find growers who can supply your order.",primary:"Post buying request",intent:"cropBuy",browse:"Find crop sellers",match:i=>i.kind==="Selling" && i.category==="Crops"},
+    Seller:{title:"Supply &",accent:"rentals.",description:"Offer farm inputs or machinery and find growers who need them.",primary:"Post farm supplies",intent:"inputs",browse:"Find supply requests",match:i=>i.kind==="Looking for" && ["Inputs","Equipment"].includes(i.category)},
+    Investor:{title:"Farm",accent:"funding.",description:"Find growers seeking capital and discuss amounts and terms directly.",primary:"Post funding offer",intent:"lend",browse:"Find funding requests",match:i=>i.kind==="Looking for" && i.category==="Capital"}
+  };
   const countFilters = () => Number(filters.kind!=="All")+Number(filters.place!=="All")+Number(filters.saved)+Number(filters.mine);
   let timer;
   function toast(message) {
@@ -95,26 +141,47 @@
   }
   function header() {
     const p = profile();
-    $("#avatar").textContent = p.initials;
+    const accountButton=$("#account-pill");
+    accountButton.textContent=registered() ? p.initials : "Sign in";
+    accountButton.setAttribute("aria-label",registered() ? "Open my account" : "Sign in or register");
+    accountButton.classList.toggle("member",registered());
     $("#role-pill").innerHTML = icon(({Farmer:"sprout",Buyer:"market",Seller:"tractor",Investor:"coins"})[role],19)+'<span>'+role+'</span>'+icon("chevron",15);
     $("#role-pill").setAttribute("aria-label","Choose your role. Current role "+role);
     $("#navigation").innerHTML = Object.entries(views).map(([key,[name,sub,glyph]]) => '<a href="#'+key+'" '+(view===key?'aria-current="page"':'')+'>'+icon(glyph,22)+'<span>'+name+'<small>'+sub+'</small></span></a>').join("");
+  }
+  function showPost() {
+    if (isShared() && !session.uid) {
+      const title=session.mode==="error" ? "Market connection unavailable" : "Connecting to your market…";
+      $("#main").innerHTML='<section class="empty"><h1>'+title+'</h1><p>Your post composer will open when your account is ready. For offline practice, choose This device only.</p><button class="outline" data-act="settings">Market connection</button></section>';
+      return;
+    }
+    if (role==="Buyer" || role==="Investor") window.FarmbookCrops.refresh();
+    Flows.renderPost($("#main"));
   }
   function show(viewName,focus=false) {
     view = Object.hasOwn(views,viewName) ? viewName : "market";
     header();
     document.title = "Farmbook · "+views[view][1];
     if (view==="market") market();
-    else ({post:Flows.renderPost,chat:Flows.renderChat,advisory:Flows.renderAdvisory})[view]($("#main"));
+    else if (view==="post") showPost();
+    else ({chat:Flows.renderChat,advisory:Flows.renderAdvisory})[view]($("#main"));
     if (focus) { $("#main").focus({preventScroll:true}); window.scrollTo(0,0); }
   }
   function go(next) {
     if (location.hash==="#"+next) show(next,true);
     else location.hash=next;
   }
-  function setRole(next) {
+  async function setRole(next) {
     if (!Object.hasOwn(people,next)) return;
-    role = next; save("role",role); filters=emptyFilters(); $("#search").value="";
+    if (registered()) {
+      const {name,place}=profile();
+      try { await backend.saveProfile({name,place,role:next}); }
+      catch { toast("Could not save your role. Please try again."); return; }
+    }
+    role = next;
+    if (isShared() && !session.uid) pendingRole=next;
+    else save(scopedKey("role"),role);
+    filters=emptyFilters(); $("#search").value="";
     if (view==="market" && location.hash!=="#welcome") show("market"); else go("market");
   }
   async function addListing(item) {
@@ -128,9 +195,9 @@
     filters=emptyFilters(); $("#search").value="";
   }
   function market() {
-    const identity=profile();
-    $("#main").innerHTML='<section class="hero"><div class="hero-content"><p class="greeting">'+icon("sun",18)+' MAGANDANG ARAW, '+h(identity.short.toLocaleUpperCase())+'</p><h1>Ang iyong <em>Palengke.</em></h1><p class="hero-sub">Buy, sell, and connect with your farming community.</p><button class="hero-action" data-act="new">'+icon("plus",19)+' Create a post</button></div><span class="hero-location">'+icon("pin",16)+h(identity.place)+', PH</span></section>'+
-    '<div class="market-layout"><section class="feed" aria-labelledby="feed-title"><div class="section-heading"><div class="feed-title"><h2 id="feed-title">Market feed</h2><span id="feed-count" aria-live="polite"></span></div><button class="outline filter-button" data-act="filter">'+icon("filter",18)+' Filters'+(countFilters()?' ('+countFilters()+')':'')+'</button></div><div class="chips" aria-label="Listing category">'+Object.entries(categoryIcons).map(([name,glyph])=>'<button data-cat="'+name+'" aria-pressed="'+(filters.category===name)+'">'+icon(glyph,17)+(name==="All"?"All listings":name)+'</button>').join("")+'</div><div id="cards"></div><button class="market-connection" data-act="settings">Market connection · <span id="market-connection">'+stateLabel()+'</span></button></section>'+sidebar()+'</div>';
+    const identity=profile(), work=workspaces[role];
+    $("#main").innerHTML='<section class="hero"><div class="hero-content"><p class="greeting">'+icon("sun",18)+' MAGANDANG ARAW, '+h(identity.short.toLocaleUpperCase())+'</p><h1>'+work.title+' <em>'+work.accent+'</em></h1><p class="hero-sub">'+work.description+'</p><div class="workspace-actions"><button class="hero-action" data-act="role-post">'+icon("plus",19)+' '+work.primary+'</button><button class="hero-secondary" data-act="opportunities">'+work.browse+'</button></div></div><span class="hero-location">'+icon("pin",16)+h(identity.place)+', PH</span></section>'+
+    '<div class="market-layout"><section class="feed" aria-labelledby="feed-title"><div class="section-heading"><div class="feed-title"><h2 id="feed-title">Market feed</h2><span id="feed-count" aria-live="polite"></span></div><button class="outline filter-button" data-act="filter">'+icon("filter",18)+' Filters'+(countFilters()?' ('+countFilters()+')':'')+'</button></div><div class="chips" aria-label="Listing category">'+Object.entries(categoryIcons).map(([name,glyph])=>'<button data-cat="'+name+'" aria-pressed="'+(filters.category===name)+'">'+icon(glyph,17)+(name==="All"?"All listings":name)+'</button>').join("")+'</div>'+(filters.opportunities?'<button class="match-summary" data-act="reset">'+work.browse+' · Show all listings</button>':'')+'<div id="cards"></div><button class="market-connection" data-act="settings">Market connection · <span id="market-connection">'+stateLabel()+'</span></button></section>'+sidebar()+'</div>';
     results();
   }
   function sidebar() {
@@ -138,11 +205,9 @@
     '<section class="panel notice"><div class="notice-label">'+icon("shield",17)+' GOVERNMENT ADVISORY</div><h2>El Niño outlook</h2><p>Check the PAGASA outlook before planning your next planting.</p><button data-act="weather">Read advisory '+icon("next",16)+'</button></section></aside>';
   }
   function score(item) {
-    if (item.ownerUid || custom.some(x=>x.id===item.id)) return -2;
-    if (role==="Buyer" && item.kind==="Selling") return -1;
-    if (role==="Investor" && item.category==="Capital" && item.kind==="Looking for") return -1;
-    if (role==="Seller" && ["Equipment","Inputs"].includes(item.category) && item.kind==="Looking for") return -1;
-    return 0;
+    const real=Boolean(item.ownerUid || custom.some(x=>x.id===item.id));
+    if (isMine(item)) return -3;
+    return (real ? -2 : 0) - Number(workspaces[role].match(item))*0.5;
   }
   function isMine(item) {
     return item.ownerUid ? item.ownerUid===session.uid : custom.some(row=>row.id===item.id);
@@ -165,7 +230,8 @@
     } catch { btn.disabled=false; toast("Could not update availability. Try again."); }
   }
   function matches(item) {
-    return (filters.mine ? isMine(item) : !item.closed)
+    return (!filters.opportunities || workspaces[role].match(item))
+      && (filters.mine ? isMine(item) : !item.closed)
       && (filters.category==="All" || item.category===filters.category)
       && (filters.kind==="All" || item.kind===filters.kind)
       && (filters.place==="All" || item.place===filters.place)
@@ -193,8 +259,10 @@
     const kindIcon=({"Selling":"tag","Buying":"deal","Looking for":"search","Funding":"coins","For rent":"tractor"})[item.kind] || "tag";
     const imagePath=String(item.image||"");
     const manage=isMine(item) ? '<div class="owner-actions"><span>'+ (item.closed?'Unavailable':'Your listing')+'</span><button type="button" data-availability="'+h(item.id)+'">'+(item.closed?'Make available':'Mark unavailable')+'</button></div>':'';
+    const detailLabel=item.category==="Capital" ? "Funding details" : "Listing details";
+    const detail=item.detail ? '<details class="listing-details"><summary>'+detailLabel+'</summary><p>'+h(item.detail)+'</p></details>' : '';
     const photo=/^assets\/[a-z0-9_-]+\.webp$/i.test(imagePath)?'<img src="'+h(imagePath)+'" loading="lazy" alt="">':'<span class="photo-art">'+icon(categoryIcons[item.category],68)+'</span>';
-    return '<article class="listing"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(isShared() && !item.ownerUid?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div><div class="item-bottom">'+comparison(item)+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
+    return '<article class="listing"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(isShared() && !item.ownerUid?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+(item.kind==="Buying"?'<span class="budget-label">Budget </span>':'')+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div>'+detail+'<div class="item-bottom">'+comparison(item)+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
   }
   const dialog=$("#market-dialog");
   function modal(title,body) {
@@ -222,20 +290,29 @@
     if (btn.dataset.availability) toggleAvailability(btn);
     if (btn.dataset.cat) { filters.category=btn.dataset.cat; document.querySelectorAll("[data-cat]").forEach(x=>x.setAttribute("aria-pressed",String(x===btn))); results(); }
     if (btn.hasAttribute("data-save")) {
+      if (isShared() && !session.uid) { toast("Connect to the market to save this listing."); return; }
       const item=listings().find(x=>String(x.id)===btn.dataset.save);
       if (!item) return;
       const present=saved.includes(item.id);
-      saved=present?saved.filter(id=>id!==item.id):[...saved,item.id];save("saved",saved);
+      saved=present?saved.filter(id=>id!==item.id):[...saved,item.id];save(scopedKey("saved"),saved);
       btn.setAttribute("aria-pressed",String(!present));btn.setAttribute("aria-label",(present?"Save ":"Unsave ")+item.title);
       if (filters.saved) results();
       toast(present?"Removed from saved listings":"Listing saved");
     }
     if (btn.hasAttribute("data-chat")) {
       const item=listings().find(x=>String(x.id)===btn.dataset.chat);
+      if (isShared() && !session.uid) { toast("Connect to the market to open a chat."); return; }
       if(item) Flows.openChat(item);
     }
     const action=btn.dataset.act;
-    if (action==="new") go("post");
+    if (action==="role-post") {
+      if (isShared() && !session.uid) { go("post"); return; }
+      Flows.startPost(workspaces[role].intent);
+    }
+    if (action==="opportunities") {
+      filters={...emptyFilters(),opportunities:true}; $("#search").value=""; market();
+      $(".feed").scrollIntoView({block:"start"});
+    }
     if (action==="prices") priceInfo();
     if (action==="filter") filterDialog();
     if (action==="reset") reset();
@@ -251,9 +328,17 @@
       if (feed && feed.getBoundingClientRect().top>innerHeight*0.7) feed.scrollIntoView({block:"start"});
     }
   });
+  const openAccount = mode => {
+    Flows.closeDialog();
+    FarmbookAccounts.open(mode);
+  };
+  $("#account-pill").addEventListener("click",()=>openAccount());
   $("#role-pill").addEventListener("click",()=>Flows.openRoles());
   document.querySelectorAll("[data-icon]").forEach(node=>node.innerHTML=icon(node.dataset.icon,18));
-  Flows.init({role:()=>role,setRole,profile,updateProfile,connection,changeConnection,stateLabel,
+  FarmbookAccounts.init({backend,session:()=>session,profile,role:()=>role,
+    hasGuestWork:()=>sharedThreads.length>0 || sharedListings.some(x=>x.ownerUid===session.uid),
+    openSettings:()=>Flows.openSettings(),toast});
+  Flows.init({openAccount,localScope,role:()=>role,setRole,profile,updateProfile,connection,changeConnection,stateLabel,
     isShared,backend,myListings,sharedThreads:()=>sharedThreads,session:()=>session,listings,addListing,go,icon,toast});
   function route(focus) {
     show(location.hash.slice(1),focus);
@@ -267,7 +352,22 @@
   window.addEventListener("hashchange",()=>route(true));
   route(false);
   if (backend) backend.start({
-    onState(next) { session=next; header(); refreshNetwork(); },
+    onIdentityChange() {
+      session={mode:"connecting",uid:"",account:null}; sharedThreads=[]; sharedListings=[];
+      saved=[]; personal={}; role="Farmer"; loadedUid=""; filters=emptyFilters();
+      if (dialog.open) dialog.close();
+      Flows.closeDialog(); FarmbookAccounts.sync();
+      show("market"); $("#search").value="";
+    },
+    onState(next) {
+      const previousSession=session, oldRole=role, oldName=personal.name, oldPlace=personal.place;
+      session=next; restoreMemberState(); header(); refreshNetwork(); FarmbookAccounts.sync();
+      if (view==="post" && (oldRole!==role || previousSession.uid!==session.uid || (!session.uid && previousSession.mode!==session.mode))) showPost();
+      if (previousSession.uid!==session.uid || oldRole!==role || oldName!==personal.name || oldPlace!==personal.place) {
+        if (view==="market") market();
+
+      }
+    },
     onListings(rows) {
       sharedListings=rows;
       if (view==="market" && $("#cards")) results();
@@ -276,5 +376,5 @@
       sharedThreads=rows;
       if (view==="chat") Flows.renderChat($("#main"));
     }
-  }).catch(()=>{ session={mode:"error"}; refreshNetwork(); });
+  }).catch(()=>{ session={mode:"error"}; refreshNetwork(); FarmbookAccounts.sync(); if (view==="post") showPost(); });
 })();

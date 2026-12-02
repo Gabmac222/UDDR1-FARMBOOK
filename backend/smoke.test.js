@@ -1,8 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase/app';
-import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, setDoc, updateDoc, getDoc, getDocs, query, collection, doc, serverTimestamp, where } from 'firebase/firestore';
+import {
+  getAuth, signInAnonymously, connectAuthEmulator, EmailAuthProvider, linkWithCredential,
+  signInWithEmailAndPassword, sendEmailVerification, applyActionCode, reload, signOut,
+  sendPasswordResetEmail, verifyPasswordResetCode, confirmPasswordReset
+} from 'firebase/auth';
+import { getFirestore, setLogLevel, connectFirestoreEmulator, setDoc, updateDoc, getDoc, getDocs, query, collection, doc, serverTimestamp, where } from 'firebase/firestore';
+
+setLogLevel('silent');
 
 test('two members can negotiate a shared listing and keep messages private', async t => {
   const clients = [];
@@ -44,4 +50,63 @@ test('two members can negotiate a shared listing and keep messages private', asy
   assert.equal((await getDocs(query(collection(owner.db,'farmbookThreads'),where('members','array-contains',owner.uid)))).size,1);
   await assert.rejects(getDoc(doc(other.db,messagePath)), {code:'permission-denied'});
   await assert.rejects(setDoc(doc(other.db,threadPath,'messages','third'),{senderUid:other.uid,text:'Hello',sentAt:serverTimestamp()}), {code:'permission-denied'});
+});
+
+test('guest upgrade, verification, private profiles and password recovery across devices', async t => {
+  const clients = [];
+  function client() {
+    const app = initializeApp({projectId:'demo-farmbook',apiKey:'demo-farmbook-emulator-key'}, crypto.randomUUID());
+    clients.push(app);
+    const auth = getAuth(app);
+    connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
+    const db = getFirestore(app);
+    connectFirestoreEmulator(db,'127.0.0.1',8080);
+    return {auth,db};
+  }
+  t.after(async () => { await Promise.all(clients.map(deleteApp)); });
+  const owner = client(), other = client(), secondDevice = client();
+  await Promise.all([signInAnonymously(owner.auth), signInAnonymously(other.auth)]);
+  const {uid} = owner.auth.currentUser;
+  const id = 'post-' + crypto.randomUUID();
+  const listing = doc(owner.db,'farmbookListings',id);
+  await setDoc(listing,{ownerUid:uid,title:'Need bigas',kind:'Buying',category:'Crops',role:'Buyer',price:60,unit:'kg',quantity:'100 kg',place:'Quezon City',person:'Test buyer',detail:'',image:'',createdAt:serverTimestamp()});
+  const email = crypto.randomUUID()+'@example.invalid';
+  const password = crypto.randomUUID();
+  const newPassword = crypto.randomUUID();
+  await linkWithCredential(owner.auth.currentUser,EmailAuthProvider.credential(email,password));
+  assert.equal(owner.auth.currentUser.uid,uid);
+  assert.equal(owner.auth.currentUser.isAnonymous,false);
+  const profile = {name:'Test buyer',place:'Quezon City',role:'Buyer'};
+  const profilePath = 'farmbookProfiles/'+uid;
+  await setDoc(doc(owner.db,profilePath),profile);
+  await assert.rejects(getDoc(doc(other.db,profilePath)),{code:'permission-denied'});
+  await assert.rejects(setDoc(doc(other.db,profilePath),profile),{code:'permission-denied'});
+  await assert.rejects(getDocs(collection(owner.db,'farmbookProfiles')),{code:'permission-denied'});
+  await assert.rejects(updateDoc(doc(owner.db,profilePath),{role:'Administrator'}),{code:'permission-denied'});
+  await assert.rejects(updateDoc(doc(owner.db,profilePath),{email}),{code:'permission-denied'});
+  await assert.rejects(updateDoc(doc(owner.db,profilePath),{place:'x'.repeat(49)}),{code:'permission-denied'});
+  // The emulator intercepts both email types. Only read the codes in process memory.
+  async function localCode(type) {
+    const response = await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-farmbook/oobCodes');
+    assert.equal(response.status,200);
+    const data = await response.json();
+    const action = data.oobCodes.find(row => row.email === email && row.requestType === type);
+    assert.ok(action,'Expected a local email action');
+    return action.oobCode;
+  }
+  await sendEmailVerification(owner.auth.currentUser);
+  await applyActionCode(owner.auth,await localCode('VERIFY_EMAIL'));
+  await reload(owner.auth.currentUser);
+  assert.equal(owner.auth.currentUser.emailVerified,true);
+  await signOut(owner.auth);
+  await sendPasswordResetEmail(secondDevice.auth,email);
+  const code = await localCode('PASSWORD_RESET');
+  assert.equal(await verifyPasswordResetCode(secondDevice.auth,code),email);
+  await confirmPasswordReset(secondDevice.auth,code,newPassword);
+  await assert.rejects(signInWithEmailAndPassword(secondDevice.auth,email,password));
+  await signInWithEmailAndPassword(secondDevice.auth,email,newPassword);
+  assert.equal(secondDevice.auth.currentUser.uid,uid);
+  assert.deepEqual((await getDoc(doc(secondDevice.db,profilePath))).data(),profile);
+  await updateDoc(doc(secondDevice.db,'farmbookListings',id),{closed:true});
+  assert.equal((await getDoc(doc(secondDevice.db,'farmbookListings',id))).data().closed,true);
 });

@@ -49,6 +49,14 @@
     sessionData.set(key, value);
     try { localStorage.setItem('farmbook.flows.' + key, JSON.stringify(value)); } catch { /* In-memory support for restricted storage. */ }
   }
+  function roleStorageKey(type) {
+    const scope = api.localScope();
+    const base = type + '.' + api.role();
+    return scope ? base + '.' + scope : base;
+  }
+  function closeDialog() {
+    if (dialog?.open) dialog.close();
+  }
   function openDialog(title, content, className = '', onClose) {
     if (dialog?.open) dialog.close();
     const focusTarget = document.activeElement;
@@ -80,7 +88,15 @@
   }
   function openRoles() {
     const buttons = Object.entries(roleInfo).map(([name, [symbol, description]]) => `<button class="fb-choice" type="button" data-role="${name}" aria-pressed="${api.role() === name}"><span class="fb-tile">${icon(symbol, 27)}</span><span><strong>${name}</strong><small>${description}</small></span><span class="fb-choice-marker">${api.role() === name ? icon('check', 19) : ''}</span></button>`).join('');
-    const el = openDialog('Choose your role', `<p class="fb-dialog-lead">Ano ang gusto mong gawin sa Farmbook?</p><div class="fb-role-options">${buttons}</div><button class="fb-settings-link" type="button" data-mine>My listings</button> <button class="fb-settings-link" type="button" data-settings>Profile &amp; market connection · ${escape(api.stateLabel())}</button>`);
+    const signedIn = api.session().account?.isAnonymous === false;
+    const accounts = signedIn
+      ? '<button type="button" class="fb-secondary" data-account="account">My account</button>'
+      : '<button type="button" class="fb-primary" data-account="register">Create account</button><button type="button" class="fb-secondary" data-account="signin">Sign in</button>';
+    const el = openDialog('Choose your role', `<p class="fb-dialog-lead">Ano ang gusto mong gawin sa Farmbook?</p><div class="fb-role-options">${buttons}</div><div class="fb-account-links">${accounts}</div><button class="fb-settings-link" type="button" data-mine>My listings</button> <button class="fb-settings-link" type="button" data-settings>Profile &amp; market connection · ${escape(api.stateLabel())}</button>`);
+    el.querySelectorAll('[data-account]').forEach(button => button.onclick = () => {
+      el.close();
+      api.openAccount(button.dataset.account);
+    });
     el.querySelector('[data-settings]').onclick = openSettings;
     el.querySelector('[data-mine]').onclick = () => { el.close(); api.myListings(); };
     el.querySelectorAll('[data-role]').forEach(button => button.onclick = () => {
@@ -93,47 +109,110 @@
     const options = [['device','This device only'],['emulator','Local Firebase test market']];
     if (api.backend?.cloudConfigured()) options.unshift(['cloud','Shared Farmbook market']);
     const el = openDialog('Profile & market connection', `<form class="fb-form fb-settings">
+      <label>Market<select name="connection">${options.map(([value,label])=>`<option value="${value}" ${value===api.connection?'selected':''}>${label}</option>`).join('')}</select></label>
       <label>Market display name<input name="name" required maxlength="48" value="${escape(p.name)}"></label>
       <label>Municipality or city<input name="place" required maxlength="48" value="${escape(p.place)}"></label>
-      <label>Market<select name="connection">${options.map(([value,label])=>`<option value="${value}" ${value===api.connection?'selected':''}>${label}</option>`).join('')}</select></label>
       <p data-status class="fb-muted"></p>
       <div class="fb-actions"><button type="button" data-retry class="fb-secondary">Reconnect</button><button class="fb-primary" type="submit">Save settings</button></div></form>`);
     const form = el.querySelector('form');
     function describe() {
-      const notes = {device:'Posts and practice chats stay on this device.', cloud:'New listings are visible to other Farmbook members. Chats are private to their participants. Your sign-in is tied to this installation.', emulator:'For development, start the local Firebase emulators. On Android, connect by USB with adb reverse.'};
-      el.querySelector('[data-status]').textContent=notes[form.elements.connection.value];
+      const notes = {device:'Posts and practice chats stay on this device.', cloud:'Other members see your name and municipality on new listings. Sign in to your registered account on another device to find your listings and private chats.', emulator:'For development, start the local Firebase emulators. On Android, connect by USB with adb reverse.'};
+      const switching = form.elements.connection.value !== api.connection;
+      for (const field of [form.elements.name,form.elements.place]) {
+        field.disabled = switching;
+        field.closest('label').hidden = switching;
+      }
+      form.querySelector('[type="submit"]').textContent = switching ? 'Switch market' : 'Save settings';
+      el.querySelector('[data-status]').textContent=notes[form.elements.connection.value]+(switching ? ' Each market uses its own profile.' : '');
+      el.querySelector('[data-retry]').hidden = switching || api.connection === 'device';
     }
     describe();
     form.elements.connection.onchange=describe;
-    el.querySelector('[data-retry]').hidden=api.connection==='device';
     el.querySelector('[data-retry]').onclick=()=>location.reload();
-    form.onsubmit=event=>{
+    form.onsubmit=async event=>{
       event.preventDefault();
+      const connection = form.elements.connection.value;
+      if (connection !== api.connection) {
+        api.changeConnection(connection);
+        return;
+      }
       const name=form.elements.name.value.trim(), place=form.elements.place.value.trim();
       if (!name || !place) return;
-      api.updateProfile(name,place); el.close();
-      if(form.elements.connection.value!==api.connection) api.changeConnection(form.elements.connection.value);
-      else api.toast('Profile saved');
+      const submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        if (name !== p.name || place !== p.place) await api.updateProfile(name,place);
+        el.close();
+        api.toast('Profile saved');
+      } catch {
+        el.querySelector('[data-status]').textContent='Could not save your profile. Check the connection and retry.';
+      } finally { submit.disabled = false; }
     };
   }
   const presets = {
     cropSale: {label:'Sell my harvest', hint:'Magbenta ng ani', symbol:'crop', kind:'Selling', category:'Crops', title:'Bigas', price:50, unit:'kg', qty:'100 kg'},
-    cropBuy: {label:'Buy farm products', hint:'Maghanap ng ani', symbol:'buyer', kind:'Buying', category:'Crops', title:'Malagkit', price:60, unit:'kg', qty:'50 kg'},
+    cropBuy: {label:'Post a buying request', hint:'I-post ang kailangan mong ani at budget.', symbol:'buyer', kind:'Buying', category:'Crops', title:'', price:'', unit:'kg', qty:''},
     rent: {label:'Find a tractor', hint:'Maghanap ng marerentahan', symbol:'tractor', kind:'Looking for', category:'Equipment', title:'Tractor rental', price:8000, unit:'day', qty:'1 day'},
     borrow: {label:'Request a farm loan', hint:'Maghanap ng puhunan', symbol:'coin', kind:'Looking for', category:'Capital', title:'Ube farm loan', price:50000, unit:'loan', qty:'1 loan'},
-    lend: {label:'Offer farm funding', hint:'Magpautang para sa bukid', symbol:'investor', kind:'Funding', category:'Capital', title:'Piggery or poultry loan', price:50000, unit:'loan', qty:'1 loan', detail:'6% total interest over 5 months.'},
+    lend: {label:'Offer farm funding', hint:'Maglatag ng halaga, interes at termino.', symbol:'investor', kind:'Funding', category:'Capital', title:'Farm financing', price:50000, unit:'loan', qty:'1 loan'},
     inputs: {label:'Sell farm supplies', hint:'Magbenta ng farm inputs', symbol:'box', kind:'Selling', category:'Inputs', title:'Organic fertilizer', price:900, unit:'sack', qty:'10 sacks'},
+    needInputs: {label:'Request farm supplies', hint:'Maghanap ng binhi, pataba o iba pang inputs.', symbol:'box', kind:'Looking for', category:'Inputs', title:'Organic fertilizer', price:650, unit:'sack', qty:'4 sacks'},
     rentOut: {label:'Rent out equipment', hint:'Magpaupa ng makina', symbol:'tractor', kind:'For rent', category:'Equipment', title:'Tractor rental', price:8000, unit:'day', qty:'1 tractor'},
     hogs: {label:'Sell livestock', hint:'Magbenta ng alagang hayop', symbol:'livestock', kind:'Selling', category:'Livestock', title:'Baboy', price:180, unit:'kg', qty:'3 heads'}
   };
-  const intents = {Farmer:['cropSale','rent','borrow','hogs'], Buyer:['cropBuy','rent'], Investor:['lend','cropBuy'], Seller:['inputs','rentOut','cropSale','hogs']};
+  const intents = {Farmer:['cropSale','needInputs','rent','borrow','hogs'], Buyer:['cropBuy','rent'], Investor:['lend','cropBuy'], Seller:['inputs','rentOut','cropSale','hogs']};
   const profiles = window.FarmbookData.people;
   function makeDraft(key) {
     const p = presets[key];
-    return {key, title:p.title, price:String(p.price), unit:p.unit, qty:p.qty, detail:p.detail || '', place:api.profile().place, step:2};
+    return {key, title:p.title, price:String(p.price), unit:p.unit, qty:p.qty, detail:p.detail || '', place:key === 'cropBuy' ? '' : api.profile().place, step:2};
+  }
+  function startPost(intent) {
+    const storageKey = roleStorageKey('draft');
+    const saved = read(storageKey, null);
+    if (!saved || saved.step === 1) {
+      if (intents[api.role()]?.includes(intent)) write(storageKey, makeDraft(intent));
+    } else if (saved.key !== intent) {
+      api.toast('Your saved draft is open. Use Back to choose another post.');
+    }
+    api.go('post');
+  }
+  const cropUnits = {kg:'kg', kilo:'kg', kilos:'kg', kilogram:'kg', kilograms:'kg', sack:'sack', sacks:'sack', sako:'sack', jar:'jar', jars:'jar', bundle:'bundle', bundles:'bundle', tali:'bundle', piece:'piece', pieces:'piece', piraso:'piece'};
+  function parseRequest(text) {
+    const crop = window.FarmbookCrops?.match(text);
+    const fields = {};
+    if (crop) fields.title = crop.name;
+    const number = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)';
+    const unit = '(' + Object.keys(cropUnits).sort((a,b)=>b.length-a.length).join('|') + ')\\b';
+    const boundary = '(?:^|[\\s;:(]|,\\s+)';
+    const ratePattern = new RegExp(boundary+'(?:₱\\s*|PHP\\s*|P\\s*)?'+number+'\\s*(?:pesos?\\s*)?(?:per\\s+|kada\\s+|bawat\\s+|/\\s*)'+unit,'gi');
+    const rates = Array.from(text.matchAll(ratePattern));
+    if (rates.length === 1) {
+      fields.price = rates[0][1].replaceAll(',','');
+      fields.unit = cropUnits[rates[0][2].toLowerCase()];
+    }
+    // Remove the unit price before interpreting a separate quantity.
+    const remaining = text.replace(ratePattern,' ');
+    const quantities = Array.from(remaining.matchAll(new RegExp(boundary+number+'\\s*'+unit,'gi')));
+    if (quantities.length === 1) fields.qty = quantities[0][1].replaceAll(',','') + ' ' + cropUnits[quantities[0][2].toLowerCase()];
+    const place = text.match(/\b(?:pick\s?up|collection)\s+(?:(?:sa|in|at)\s+)?([\p{L}][\p{L} .'-]{0,47})\s*$/iu);
+    if (place) fields.place = place[1].trim().replace(/[.]$/,'');
+    return fields;
+  }
+  function fundingDetail(draft) {
+    if (draft.key !== 'lend' || !draft.months || !draft.rate) return draft.detail;
+    const months = Number(draft.months);
+    return [Number(draft.rate) + '% total interest for the full ' + months + '-month term.', draft.detail].filter(Boolean).join(' ');
+  }
+  function quickFillForm() {
+    return `<form class="fb-form fb-quick-form" id="fb-quick-form">
+      <label>Quick fill in Taglish <span>(optional)</span>
+        <input name="request" maxlength="180" placeholder="Need bigas 100 kg, 60 per kilo, pickup sa QC" autocomplete="off">
+      </label>
+      <div class="fb-quick-footer"><small>Works on this device. Check the fields below before posting.</small><button class="fb-secondary" type="submit">Fill in request</button></div>
+      <p role="status" class="fb-quick-status"></p></form>`;
   }
   function renderPost(container, moveFocus = false) {
-    const storageKey = 'draft.' + api.role();
+    const storageKey = roleStorageKey('draft');
     const draft = read(storageKey, null);
     const step = draft?.step || 1;
     const p = draft ? presets[draft.key] : null;
@@ -143,14 +222,25 @@
       return `<button type="button" class="fb-choice" data-intent="${key}"><span class="fb-tile">${icon(option.symbol, 27)}</span><span><strong>${option.label}</strong><small>${option.hint}</small></span><span class="fb-choice-end">${icon('chevron',18)}</span></button>`;
     }).join('');
     const units = ['kg','day','loan','sack','piece','head','jar','bundle','lot'];
-    const form = draft && `<form class="fb-form" id="fb-post-form"><label>Item or request<input required maxlength="65" name="title" value="${escape(draft.title)}" autocomplete="off"></label>
-      <div class="fb-pair"><label>${p.category === 'Capital' ? 'Amount (₱)' : 'Price (₱)'}<input name="price" type="number" min="0.01" max="9999999999" step="0.01" inputmode="decimal" required value="${escape(draft.price)}"></label>
-      <label>Per unit<select name="unit">${units.map(unit => `<option ${unit === draft.unit ? 'selected' : ''}>${unit}</option>`).join('')}</select></label></div>
-      <div class="fb-pair"><label>Quantity<input required maxlength="32" name="qty" value="${escape(draft.qty)}"></label>
-      <label>Municipality or city<input required maxlength="48" name="place" value="${escape(draft.place)}"></label></div>
-      <label>Additional details <span>(optional)</span><textarea name="detail" rows="2" maxlength="300" placeholder="Pickup, dates, or loan terms">${escape(draft.detail)}</textarea></label>
+    const isBuyer = draft?.key === 'cropBuy';
+    const isFunding = draft?.key === 'lend';
+    const isCapital = p?.category === 'Capital';
+    const isDemand = isBuyer || p?.kind === 'Looking for';
+    const priceLabel = isCapital ? (isFunding ? 'Funding offered' : 'Funding needed') : (isDemand ? 'Maximum budget' : 'Asking price');
+    const qtyLabel = isDemand ? 'Quantity needed' : 'Quantity available';
+    const placeLabel = isBuyer ? 'Pickup municipality or city' : 'Municipality or city';
+    const detail = draft && fundingDetail(draft);
+    const form = draft && `${isBuyer ? quickFillForm() : ''}<form class="fb-form" id="fb-post-form">
+      <label>${isBuyer ? 'Crop needed' : 'Item or request'}<input required maxlength="65" name="title" value="${escape(draft.title)}" placeholder="${isBuyer ? 'Bigas' : ''}" autocomplete="off"></label>
+      <div class="fb-pair"><label>${priceLabel} (₱)<input name="price" type="number" min="0.01" max="9999999999" step="0.01" inputmode="decimal" required value="${escape(draft.price)}" placeholder="${isBuyer ? '60' : ''}"></label>
+      <label>Per unit${isCapital ? '<input name="unit" readonly value="loan">' : `<select name="unit">${units.map(unit => `<option ${unit === draft.unit ? 'selected' : ''}>${unit}</option>`).join('')}</select>`}</label></div>
+      ${isFunding ? `<div class="fb-pair"><label>Total interest for the whole term (%)<input type="number" name="rate" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 6" required value="${escape(draft.rate)}"></label><label>Repayment term (months)<input type="number" name="months" min="1" step="1" inputmode="numeric" placeholder="e.g. 5" required value="${escape(draft.months)}"></label></div>` : ''}
+      <div class="${isCapital ? '' : 'fb-pair'}">${isCapital ? '' : `<label>${qtyLabel}<input required maxlength="32" name="qty" value="${escape(draft.qty)}" placeholder="100 kg"></label>`}
+      <label>${placeLabel}<input required maxlength="48" name="place" value="${escape(draft.place)}" placeholder="Quezon City"></label></div>
+      <label>Additional details <span>(optional)</span><textarea name="detail" rows="2" maxlength="${isFunding ? '220' : '300'}" placeholder="${isCapital ? 'Farm purpose, repayment schedule, or fees' : 'Pickup dates or other details'}">${escape(draft.detail)}</textarea></label>
       <div class="fb-actions"><button class="fb-secondary" type="button" data-back>Back</button><button class="fb-primary" type="submit">Review post</button></div></form>`;
-    const review = draft && `<article class="fb-review"><span class="fb-tag">${p.kind}</span><h3>${escape(draft.title)}</h3><strong class="fb-big-price">${money(draft.price)}<small> / ${escape(draft.unit)}</small></strong><div class="fb-review-line"><span>Quantity</span><strong>${escape(draft.qty)}</strong></div><div class="fb-review-line"><span>Location</span><strong>${escape(draft.place)}</strong></div>${draft.detail ? `<p>${escape(draft.detail)}</p>` : ''}</article>
+    const quantity = isFunding && draft.months ? draft.months + (draft.months === '1' ? ' month' : ' months') : draft?.qty;
+    const review = draft && `<article class="fb-review"><span class="fb-tag">${p.kind}</span><h3>${escape(draft.title)}</h3><span class="fb-muted">${priceLabel}</span><strong class="fb-big-price">${money(draft.price)}<small> / ${escape(draft.unit)}</small></strong>${draft.key === 'borrow' ? '' : `<div class="fb-review-line"><span>${isFunding ? 'Repayment term' : qtyLabel}</span><strong>${escape(quantity)}</strong></div>`}<div class="fb-review-line"><span>${placeLabel}</span><strong>${escape(draft.place)}</strong></div>${detail ? `<p>${escape(detail)}</p>` : ''}</article>
       <div class="fb-actions"><button type="button" class="fb-secondary" data-back>${icon('edit',17)} Edit</button><button type="button" class="fb-primary" data-publish>Post to market</button></div>`;
     container.innerHTML = `<section class="fb-screen"><header class="fb-page-head"><h1>Post to the market</h1><p>Benta o hanap? Let the community know.</p></header><div class="fb-panel fb-composer"><ol class="fb-steps" aria-label="Post progress">${['Choose','Details','Review'].map((s,i) => `<li class="${i+1 <= step ? 'fb-step-on' : ''}" ${i+1 === step ? 'aria-current="step"' : ''}><span>${i+1 < step ? icon('check',15) : i+1}</span>${s}</li>`).join('')}</ol><h2 tabindex="-1">${['What would you like to post?','Add your listing details','Ready to post?'][step-1]}</h2>${step === 3 ? `<p class="fb-publish-as">Posting as <b>${escape(api.profile().name)}</b> · ${escape(api.stateLabel())}</p>` : ''}${step === 1 ? `<div class="fb-choices">${choices}</div>` : step === 2 ? form : review}</div></section>`;
     const redraw = next => { write(storageKey, next); renderPost(container, true); };
@@ -159,6 +249,25 @@
     if (back) back.onclick = () => redraw(step === 2 ? {...draft, step:1} : {...draft, step:2});
     const formEl = container.querySelector('#fb-post-form');
     if (formEl) {
+      const quick = container.querySelector('#fb-quick-form');
+      if (quick) quick.onsubmit = event => {
+        event.preventDefault();
+        const fields = parseRequest(quick.elements.request.value);
+        for (const [key,previous] of Object.entries(draft.filled || {})) {
+          if (!(key in fields) && formEl.elements[key].value === previous) {
+            formEl.elements[key].value = key === 'unit' ? 'kg' : '';
+          }
+        }
+        for (const [key,value] of Object.entries(fields)) {
+          formEl.elements[key].value = value;
+          formEl.elements[key].setCustomValidity('');
+        }
+        Object.assign(draft, Object.fromEntries(new FormData(formEl)), {filled:fields});
+        write(storageKey, draft);
+        quick.querySelector('[role="status"]').textContent = Object.keys(fields).length
+          ? 'Draft filled. Check the crop, budget, quantity and pickup location below.'
+          : 'Enter the details below, or try “need bigas 60 per kilo”.';
+      };
       formEl.addEventListener('input', event => {
         event.target.setCustomValidity('');
         Object.assign(draft, Object.fromEntries(new FormData(formEl)));
@@ -179,7 +288,7 @@
       const picture = api.listings().find(item => item.title.toLowerCase() === draft.title.toLowerCase())?.image || '';
       draft.id ||= 'post-' + (crypto.randomUUID?.() || Date.now());
       write(storageKey, draft);
-      const item = {id:draft.id, role:api.role(), kind:p.kind, category:p.category, title:draft.title, price:Number(draft.price), unit:draft.unit, quantity:draft.qty, person:api.profile().name, place:draft.place, image:picture, detail:draft.detail};
+      const item = {id:draft.id, role:api.role(), kind:p.kind, category:p.category, title:draft.title, price:Number(draft.price), unit:draft.unit, quantity, person:api.profile().name, place:draft.place, image:picture, detail};
       publish.textContent='Posting…';
       try {
         await api.addListing(item);
@@ -189,6 +298,7 @@
         return;
       }
       write(storageKey, null);
+      if (storageKey !== roleStorageKey('draft')) return;
       api.go('market');
       api.toast('Na-post na! Your listing is in the market.');
     };
@@ -197,7 +307,7 @@
 
   const shortTime = date => new Date(date).toLocaleTimeString('en-PH', {hour:'numeric',minute:'2-digit'});
   const initials = name => String(name).trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
-  const chatKey = () => 'chats.' + api.role();
+  const chatKey = () => roleStorageKey('chats');
   function counterparty(item) {
     if (item.person !== profiles[api.role()].name) return {name:item.person, place:item.place};
     const otherRole = item.category === 'Capital' ? (api.role() === 'Investor' ? 'Farmer' : 'Investor') :
@@ -255,6 +365,7 @@
   }
   function replyTo(message, item) {
     if (message === 'Deal') return 'Salamat po! Kumpirmahin natin ang mga detalye dito.';
+    if (message === 'May supply ako') return 'Ilang unit po ang available, at kailan puwedeng kunin?';
     if (message === 'Pwede bawasan?') return 'Magkano po ang gusto ninyong ialok?';
     if (message === 'Schedule Pickup') return 'Anong araw at oras po ang gusto ninyo para sa pickup?';
     if (message === 'Discuss terms') return 'Ilang buwan po ang kailangan ninyo para sa hulog?';
@@ -263,10 +374,12 @@
   }
   async function openChat(item) {
     if (!item.ownerUid) { openConversation(item,null); return; }
-    if (item.ownerUid===api.session().uid) { api.go('chat'); return; }
+    const uid = api.session().uid;
+    if (item.ownerUid===uid) { api.go('chat'); return; }
     if (api.session().mode!=='online') { api.toast('Reconnect to open this conversation.'); return; }
     try {
       const thread=await api.backend.openThread(item,api.profile().name);
+      if (api.session().uid !== uid) return;
       openConversation(item,thread);
     } catch { api.toast('Could not open the conversation. Check your connection and try again.'); }
   }
@@ -278,7 +391,9 @@
     let unsubscribe;
 
     const offer = 'Offer ' + money(item.price) + (item.unit ? '/' + item.unit : '');
-    const chips = ['Deal','Pwede bawasan?',item.category === 'Capital' ? 'Discuss terms' : 'Schedule Pickup'];
+    const requestingSupply = ['Buying','Looking for'].includes(item.kind) && item.category !== 'Capital';
+    const responding = shared ? shared.ownerUid !== mine : item.person !== api.profile().name;
+    const chips = [requestingSupply && responding ? 'May supply ako' : 'Deal','Pwede bawasan?',item.category === 'Capital' ? 'Discuss terms' : 'Schedule Pickup'];
     if(Number.isFinite(item.price)) chips.push(offer);
     const el = openDialog(thread.name, `<p class="fb-chat-place">${icon('pin',16)}${escape(thread.place)}<span>${shared?'Shared market':'Demo chat'}</span></p>
       <div class="fb-chat-listing"><span class="fb-tile">${icon(presetsForCategory(item.category))}</span><div><small>${escape(item.kind)}</small><strong>${escape(item.title)}</strong></div><b>${Number.isFinite(item.price)?money(item.price):''}<small>${item.unit ? '/'+escape(item.unit):''}</small></b></div>
@@ -354,5 +469,5 @@
     openDialog(a.title, `<div class="fb-advisory-detail"><div class="fb-agency">${icon('shield',17)} Official source · ${a.agency}</div><small class="fb-source-date">${a.date}</small><p>${a.body}</p><a class="fb-primary" target="_blank" rel="noopener noreferrer" href="${a.url}">${a.linkText}<span class="fb-sr"> (opens in a new tab)</span></a></div>`);
   }
 
-  window.Flows = {init:options => { api = options; }, openRoles, openSettings, renderPost, renderChat, openChat, renderAdvisory, openAdvisory};
+  window.Flows = {init:options => { api = options; }, openRoles, openSettings, startPost, closeDialog, renderPost, renderChat, openChat, renderAdvisory, openAdvisory};
 })();

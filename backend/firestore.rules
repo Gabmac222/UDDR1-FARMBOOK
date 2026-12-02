@@ -7,6 +7,15 @@ service cloud.firestore {
     function thread(id) { return get(/databases/$(database)/documents/farmbookThreads/$(id)).data; }
     function member(data) { return signedIn() && request.auth.uid in data.members; }
 
+    // Profiles are private account preferences. They never grant marketplace privileges.
+    match /farmbookProfiles/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','place','role'])
+        && bounded(request.resource.data.name,60) && bounded(request.resource.data.place,48)
+        && request.resource.data.role in ['Farmer','Buyer','Seller','Investor'];
+    }
+
     match /farmbookListings/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && id.matches('post-[A-Za-z0-9-]{1,70}')

@@ -24,15 +24,21 @@ Farmbook is a mobile marketplace for Filipino farmers, buyers, suppliers, and in
 
 Download **Farmbook.apk** from the latest GitHub release and install it on Android 8.0 or later. With Android platform tools and a USB-connected test device, run `adb install -r Farmbook.apk`. Android may ask you to allow installation from the app that opened the APK.
 
-Use the role pill at the top to choose Farmer, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
+Choose **Sign in → Register** in the shared market to keep access to your listings and private chats across phones. Enter a display name, municipality, role, email and password, then open the verification link in your email. **Forgot password?** sends a recovery link. A guest who registers keeps the same market identity. Use the role pill at the top to choose Farmer, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
 
-To try a real exchange, use the APK on one device and a separate browser profile or another phone for the buyer. Choose **Shared Farmbook market** on both. Post a crop from the first device, open that listing on the second, and tap **Chat / Tawad**. Replies arrive in the seller’s **Chat** tab. Switching roles on one installation keeps the same account. Clearing app data or browser storage creates a new anonymous account.
+To try a real exchange, use the APK on one device and a separate browser profile or another phone for the buyer. Choose **Shared Farmbook market** on both. Post a crop from the first device, open that listing on the second, and tap **Chat / Tawad**. Replies arrive in the seller’s **Chat** tab. Switching roles on one installation keeps the same account. Registered members can sign back in after clearing storage. A guest must register before clearing storage to retain access to their account.
 
 The example listings carry a **Sample** label in the shared market. Their chats are simulated. New member listings use Firestore and real messages. Loan listings support negotiation only. Benchmarks identify their source, geography, and reporting period under **View price sources**.
 
+### Post a buying request
+
+Choose **Buyer → Post buying request** and enter “need bigas yung 60 per kilo.” Tap **Fill in request**. Farmbook fills in Bigas and ₱60/kg. Add the quantity and pickup municipality, review the request, then publish. Farmers can tap **Find crop buyers** to see it and open **Chat / Tawad**. Sellers can find requests for inputs and machines. Investors can find capital requests or post a funding offer with an amount, term and total interest rate.
+
+Quick fill works on the phone using a bundled Taglish crop dictionary. Connected clients can refresh the dictionary from the [GitHub Pages crop API](https://gabmac222.github.io/UDDR1-FARMBOOK/api/v1/crops.json). A public GET returns version 1 and a list of crop names and aliases. The typed request stays on the device during parsing. This feature requires no model account, secret key, or inference budget.
+
 ## Shared Firebase project
 
-The Firebase console display name is **UDDR1-FARMBOOK**. The APK and web client use project ID **farmbook-ph-market-26**. Its Firestore database is in Singapore (`asia-southeast1`). Anonymous Firebase Authentication identifies each installation. Members can read shared listings. Only the listing owner can change availability, and only the two conversation participants can read or send messages in their thread. The rule source is in `backend/firestore.rules`. The local `farmbook/backend-config.js` contains the Firebase web client configuration used for this build. If moving the project through Git, restore that ignored file from Firebase Console → Project settings → Your apps, assigning the web configuration object to `window.FarmbookFirebaseConfig`.
+The Firebase console display name is **UDDR1-FARMBOOK**. The APK and web client use project ID **farmbook-ph-market-26**. Its Firestore database is in Singapore (`asia-southeast1`). Firebase Authentication provides both guest and email/password sign-in. A private, owner-readable profile holds the registered member’s display name, municipality and role. Listings and conversations identify their owner by Firebase UID. Members can read shared listings. Only the listing owner can change availability, and only the two conversation participants can read or send messages in their thread. The rule source is in `backend/firestore.rules`. The local `farmbook/backend-config.js` contains the Firebase web client configuration used for this build. If moving the project through Git, restore that ignored file from Firebase Console → Project settings → Your apps, assigning the web configuration object to `window.FarmbookFirebaseConfig`.
 
 ## Iterate in a browser
 
@@ -71,10 +77,10 @@ Open `android/` in Android Studio, or configure the Android SDK with platform 36
 
 ```sh
 cd android
-./gradlew :app:lintDebug :app:assembleDebug
+./gradlew :app:lintPilot :app:assemblePilot
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Gradle packages `farmbook/` directly, so rebuilding picks up web changes. The supplied build is debug-signed for sideloaded prototype tests.
+The APK is written to `android/app/build/outputs/apk/pilot/app-pilot.apk`. Gradle packages `farmbook/` directly, so rebuilding picks up web changes. The non-debuggable pilot APK uses the prototype signing certificate for in-place sideload updates. Retain the same signing key when distributing subsequent builds.
 
 ## Edit the ad
 
@@ -84,4 +90,4 @@ The editable Remotion composition and its bundled footage, fonts, and score are 
 
 The landing page lives in `landing/`. The publish step includes the pitch PDF, ad, QR codes, and Farmbook assets. With the local web client configuration present, run `npm run build:site`. The result in `dist-site/` is the Firebase Hosting site, with the market at `/app/` and the stable Android release redirect at `/download`. The Firebase target is `hosting:farmbook`.
 
-On pushes to `main`, GitHub Actions builds the landing page for GitHub Pages with `node scripts/build-site.mjs --github-pages`. Its app links open the Firebase-hosted market so a returning member sees the same device-bound account from either landing page.
+On pushes to `main`, GitHub Actions builds the landing page for GitHub Pages with `node scripts/build-site.mjs --github-pages`. Its app links open the Firebase-hosted market so a returning member sees the same Firebase market from either landing page. The Pages build also serves the read-only crop API at `api/v1/crops.json`.

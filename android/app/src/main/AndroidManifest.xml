@@ -2,6 +2,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_farmbook"
         android:label="UDDR1-FARMBOOK"
         android:theme="@style/AppTheme"

@@ -10,12 +10,24 @@ android {
         applicationId "ph.farmbook.app"
         minSdk 26
         targetSdk 36
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.3.0"
+    }
+
+    buildTypes {
+        pilot {
+            initWith debug
+            // Keep sideloaded upgrades compatible with earlier pilot APKs.
+            signingConfig signingConfigs.debug
+            debuggable false
+            matchingFallbacks = ["debug"]
+        }
     }
 
     // Keep Android and the browser on the same screens and Firebase adapter.
     sourceSets.main.assets.srcDirs = [rootProject.file("../farmbook")]
+    // Both variants support the existing Firebase emulator option over USB.
+    sourceSets.pilot.setRoot("src/debug")
     buildFeatures { buildConfig = true }
 }
 

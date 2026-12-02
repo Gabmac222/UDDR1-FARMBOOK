@@ -146,3 +146,11 @@ body.fb-modal-open {overflow:hidden}
 .fb-listing-detail p {margin:.1rem 0 .7rem;max-height:15dvh;overflow:auto}
 .fb-settings-link,.market-connection{min-height:44px;margin-top:12px;color:#215d3e;font-size:.88rem;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .fb-settings{margin-top:1rem}.fb-muted,.fb-publish-as{font-size:.9rem;line-height:1.5;color:#4d6054}.fb-publish-as{margin:0 0 .8rem}
+.fb-account-links {display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.15rem}
+.fb-quick-form {margin-bottom:1.4rem;padding:1rem;border:1px solid #c7dac7;border-radius:12px;background:#f3f8f1;gap:.55rem}
+.fb-quick-footer {display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.fb-quick-footer small {flex:1 1 175px;color:var(--fb-muted);font-size:.875rem}
+.fb-quick-status {font-size:.89rem;font-weight:600;color:var(--fb-green);margin:0}
+.fb-quick-status:empty {display:none}
+.fb-form input[readonly] {color:var(--fb-muted);background:#f2f5f1}
+.fb-settings [hidden] {display:none}
