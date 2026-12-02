@@ -154,3 +154,20 @@ body.fb-modal-open {overflow:hidden}
 .fb-quick-status:empty {display:none}
 .fb-form input[readonly] {color:var(--fb-muted);background:#f2f5f1}
 .fb-settings [hidden] {display:none}
+.fb-guide-dialog {overflow-wrap:anywhere}
+.fb-guide-listing {margin:.9rem 0 1rem}
+.fb-guide-listing p,.fb-guide-questions p,.fb-guide-note {margin:.3rem 0;color:var(--fb-muted);font-size:.94rem}
+.fb-guide-listing h3 {margin:.1rem 0;font-size:1.5rem;line-height:1.15}
+.fb-guide-facts {margin:0;border-block:1px solid var(--fb-line)}
+.fb-guide-facts>div {display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.55rem 0}
+.fb-guide-facts dt {color:var(--fb-muted);font-size:.94rem}
+.fb-guide-facts dd {margin:0;font-weight:700;text-align:right}
+.fb-guide-total {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.15rem .7rem;background:var(--fb-leaf);border-radius:10px;padding:.7rem .85rem;margin:.75rem 0}
+.fb-guide-total span {font-weight:600}
+.fb-guide-total strong {color:var(--fb-green);font-size:1.4rem}
+.fb-guide-total small {grid-column:1/-1;color:var(--fb-muted);font-size:.88rem}
+.fb-guide-note {margin:.8rem 0}
+.fb-guide-questions {margin-top:1.1rem}
+.fb-guide-questions h3 {margin:0;font-size:1.1rem}
+.fb-guide-question {display:flex;align-items:center;justify-content:space-between;gap:.65rem;width:100%;min-height:48px;margin-top:.5rem;padding:.65rem .8rem;border:1px solid #b6cdb7;border-radius:10px;text-align:left;background:#f6f9f3;color:var(--fb-green);font-weight:600;line-height:1.4}
+.fb-guide-question:hover {background:var(--fb-leaf)}

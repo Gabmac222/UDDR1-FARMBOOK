@@ -3,12 +3,15 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { basename, join } from "node:path";
 import catalog from "../farmbook/crop-catalog.js";
+import tradeGuide from "../farmbook/trade-guide.js";
+import tradeSnapshot from "../farmbook/trade-snapshot.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const base = "https://uddr1-farmbook.web.app";
 const pages = process.argv.includes("--github-pages");
 const out = join(root, "dist-site");
 const stamp = join(out, ".farmbook-build");
+if (!tradeGuide.validate(tradeSnapshot)) throw new Error("The bundled trade guide is invalid.");
 if (existsSync(out) && !existsSync(stamp)) {
   throw new Error("dist-site already exists outside the Farmbook build. Move it before building.");
 }
@@ -31,12 +34,13 @@ await copy("farmbook/mark.svg","app/mark.svg");
 if (pages) {
   await mkdir(join(out,"api/v1"),{recursive:true});
   await writeFile(join(out,"api/v1/crops.json"),JSON.stringify(catalog)+"\n");
+  await writeFile(join(out,"api/v1/trade-guide.json"),JSON.stringify(tradeSnapshot)+"\n");
   const landing=await readFile(join(out,"index.html"),"utf8");
   await writeFile(join(out,"index.html"),landing.replaceAll('href="./app/', 'href="'+base+'/app/'));
   const app=base+"/app/";
   await writeFile(join(out,"app/index.html"),'<!doctype html><html lang="en"><meta charset="utf-8"><title>Open Farmbook</title><meta http-equiv="refresh" content="0;url='+app+'"><script>location.replace("'+app+'"+location.search+location.hash)</script><p><a href="'+app+'">Open the Farmbook market</a></p></html>');
 } else {
-  for (const file of ["index.html","app.js","flows.js","backend-config.js","backend.js","firebase-shared.js","market-data.js","farmbook.css","flows.css","crop-catalog.js","accounts.css","accounts.js"]) {
+  for (const file of ["index.html","app.js","flows.js","backend-config.js","backend.js","firebase-shared.js","market-data.js","farmbook.css","flows.css","crop-catalog.js","trade-guide.js","trade-snapshot.js","accounts.css","accounts.js"]) {
     await copy("farmbook/"+file,"app/"+file);
   }
 }

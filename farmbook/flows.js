@@ -309,7 +309,7 @@
   const initials = name => String(name).trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
   const chatKey = () => roleStorageKey('chats');
   function counterparty(item) {
-    if (item.person !== profiles[api.role()].name) return {name:item.person, place:item.place};
+    if (api.isShared() || item.person !== profiles[api.role()].name) return {name:item.person, place:item.place};
     const otherRole = item.category === 'Capital' ? (api.role() === 'Investor' ? 'Farmer' : 'Investor') :
       item.kind === 'Looking for' ? 'Seller' : (api.role() === 'Buyer' ? 'Farmer' : 'Buyer');
     return {name:profiles[otherRole].name, place:profiles[otherRole].place};
@@ -317,7 +317,7 @@
   function makeThread(item) {
     const person = counterparty(item);
     let greeting = 'Kumusta po! Ano ang gusto ninyong malaman tungkol sa listing?';
-    if (item.person === profiles[api.role()].name) greeting = 'Kumusta! Nakita ko po ang listing ninyo. Puwede nating pag-usapan?';
+    if (person.name !== item.person) greeting = 'Kumusta! Nakita ko po ang listing ninyo. Puwede nating pag-usapan?';
     else if (item.kind === 'Buying') greeting = 'Kumusta! May supply po ba kayo? Sabihin ninyo ang available na quantity.';
     else if (item.category === 'Capital') greeting = 'Kumusta po! Puwede nating pag-usapan ang halaga at terms ng puhunan.';
     return {id:item.id, name:person.name, place:person.place, listing:item, messages:[{side:'them', text:greeting, time:Date.now()}]};
@@ -372,18 +372,67 @@
     if (message.startsWith('Offer ₱')) return 'Salamat sa offer. Pag-usapan natin ang halaga at quantity.';
     return item.category === 'Capital' ? 'Salamat po sa mensahe. Aling loan terms ang gusto ninyong pag-usapan?' : 'Salamat po sa mensahe. Puwede nating pag-usapan ang presyo at dami.';
   }
-  async function openChat(item) {
-    if (!item.ownerUid) { openConversation(item,null); return; }
+  function listedTotal(item) {
+    if (item.category === 'Capital' || !Number.isFinite(item.price) || item.price <= 0) return null;
+    const match = String(item.quantity || '').trim().match(/^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(kg|day|sack|piece|head|jar|bundle|lot)s?$/i);
+    if (!match || match[2].toLowerCase() !== item.unit) return null;
+    const centavos = Math.round(Number(match[1].replaceAll(',', '')) * item.price * 100);
+    return centavos > 0 && Number.isSafeInteger(centavos) ? centavos / 100 : null;
+  }
+  function openTradeGuide(item, ownListing) {
+    const guide = window.FarmbookTradeGuide;
+    guide?.refresh();
+    const role = api.role();
+    const scope = api.localScope();
+    const result = guide?.forListing(role, item);
+    const questions = result?.questions?.slice(0, 2) || [];
+    const total = listedTotal(item);
+    const price = money(item.price) + ' / ' + item.unit;
+    const capital = item.category === 'Capital';
+    const demos = !item.ownerUid && read(chatKey(), []);
+    const existingDemo = Array.isArray(demos) && demos.find(t => t.id === item.id);
+    const demoAuthor = !item.ownerUid && (existingDemo?.name || counterparty(item).name) !== item.person;
+    const canAsk = !ownListing && !demoAuthor && !item.closed;
+    const source = result?.source === 'model' ? 'AI-selected questions' : 'Suggested questions';
+    const questionButtons = questions.map((question, index) => `<button class="fb-guide-question" type="button" data-guide-question="${index}"><span>${escape(question)}</span>${icon('chevron',18)}</button>`).join('');
+    const facts = `<div class="fb-guide-listing"><p>${escape(item.kind)} · ${escape(item.place)}</p><h3>${escape(item.title)}</h3><p>${escape(item.person)}</p></div>
+      <dl class="fb-guide-facts"><div><dt>${capital ? 'Posted amount' : item.kind === 'Buying' ? 'Budget per unit' : 'Posted price'}</dt><dd>${capital ? money(item.price) : escape(price)}</dd></div>
+      <div><dt>${capital ? 'Listed quantity / term' : 'Listed quantity'}</dt><dd>${escape(item.quantity)}</dd></div></dl>
+      ${total === null ? '' : `<div class="fb-guide-total"><span>At the posted rate</span><strong>${money(total)}</strong><small>${escape(item.quantity)} × ${escape(price)}</small></div>`}
+      ${capital && item.detail ? `<p class="fb-guide-note">${escape(item.detail)}</p>` : ''}`;
+    const questionSection = canAsk && questions.length
+      ? `<section class="fb-guide-questions"><h3>${source}</h3><p>Choose one to edit in ${item.ownerUid ? 'Tawaran' : 'a demo chat'}.</p>${questionButtons}</section>`
+      : '';
+    const el = openDialog('Tulong sa deal', facts + questionSection +
+      (ownListing || demoAuthor ? `<p class="fb-guide-note">${ownListing ? 'Your listing.' : 'Practice listing for this role.'} Open Tawaran for conversations.</p><button type="button" class="fb-secondary" data-guide-inbox>Open Tawaran</button>` : ''), 'fb-guide-dialog');
+    el.querySelector('[data-guide-inbox]')?.addEventListener('click', () => { el.close(); api.go('chat'); });
+    const buttons = el.querySelectorAll('[data-guide-question]');
+    for (const button of buttons) button.onclick = async () => {
+      if (role !== api.role() || scope !== api.localScope()) {
+        el.close();
+        api.toast('Your market changed. Reopen the listing to continue.');
+        return;
+      }
+      if (api.isShared() && !api.session().uid) { api.toast('Connect to the market to open a chat.'); return; }
+      const current = api.listings().find(row => row.id === item.id && row.ownerUid === item.ownerUid);
+      if (!current || current.closed) { api.toast('This listing is unavailable.'); return; }
+      buttons.forEach(b => b.disabled = true);
+      try { await openChat(current, questions[Number(button.dataset.guideQuestion)], el); }
+      finally { buttons.forEach(b => b.disabled = false); }
+    };
+  }
+  async function openChat(item, draft = '', origin = null) {
+    if (!item.ownerUid) { openConversation(item,null,draft); return; }
     const uid = api.session().uid;
     if (item.ownerUid===uid) { api.go('chat'); return; }
     if (api.session().mode!=='online') { api.toast('Reconnect to open this conversation.'); return; }
     try {
       const thread=await api.backend.openThread(item,api.profile().name);
-      if (api.session().uid !== uid) return;
-      openConversation(item,thread);
+      if (api.session().uid !== uid || (origin && !origin.open)) return;
+      openConversation(item,thread,draft);
     } catch { api.toast('Could not open the conversation. Check your connection and try again.'); }
   }
-  function openConversation(item,shared) {
+  function openConversation(item,shared,draft = '') {
     const mine=api.session().uid;
     const thread=shared ? {name:shared.ownerUid===mine?shared.buyerName:shared.ownerName,place:'Private conversation',messages:[]} :
       threads().find(t=>t.id===item.id) || makeThread(item);
@@ -416,6 +465,11 @@
     for (const msg of thread.messages) addBubble(msg);
     log.scrollTop = log.scrollHeight;
     const field = el.querySelector('.fb-send input');
+    if (draft) {
+      field.value = draft;
+      field.focus();
+      field.setSelectionRange(draft.length,draft.length);
+    }
     if (shared) {
       unsubscribe=api.backend.watchMessages(shared.id,messages=>{
         log.replaceChildren();
@@ -469,5 +523,5 @@
     openDialog(a.title, `<div class="fb-advisory-detail"><div class="fb-agency">${icon('shield',17)} Official source · ${a.agency}</div><small class="fb-source-date">${a.date}</small><p>${a.body}</p><a class="fb-primary" target="_blank" rel="noopener noreferrer" href="${a.url}">${a.linkText}<span class="fb-sr"> (opens in a new tab)</span></a></div>`);
   }
 
-  window.Flows = {init:options => { api = options; }, openRoles, openSettings, startPost, closeDialog, renderPost, renderChat, openChat, renderAdvisory, openAdvisory};
+  window.Flows = {init:options => { api = options; }, openRoles, openSettings, startPost, closeDialog, renderPost, renderChat, openChat, openTradeGuide, renderAdvisory, openAdvisory};
 })();

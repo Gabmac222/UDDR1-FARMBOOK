@@ -260,7 +260,8 @@
     const imagePath=String(item.image||"");
     const manage=isMine(item) ? '<div class="owner-actions"><span>'+ (item.closed?'Unavailable':'Your listing')+'</span><button type="button" data-availability="'+h(item.id)+'">'+(item.closed?'Make available':'Mark unavailable')+'</button></div>':'';
     const detailLabel=item.category==="Capital" ? "Funding details" : "Listing details";
-    const detail=item.detail ? '<details class="listing-details"><summary>'+detailLabel+'</summary><p>'+h(item.detail)+'</p></details>' : '';
+    const description=item.detail ? '<details class="listing-details"><summary>'+detailLabel+'</summary><p>'+h(item.detail)+'</p></details>' : '';
+    const detail='<div class="listing-tools">'+description+'<button type="button" class="deal-guide-link" aria-haspopup="dialog" data-guide="'+h(item.id)+'">'+icon("chat",15)+' Tulong sa deal</button></div>';
     const photo=/^assets\/[a-z0-9_-]+\.webp$/i.test(imagePath)?'<img src="'+h(imagePath)+'" loading="lazy" alt="">':'<span class="photo-art">'+icon(categoryIcons[item.category],68)+'</span>';
     return '<article class="listing"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(isShared() && !item.ownerUid?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+(item.kind==="Buying"?'<span class="budget-label">Budget </span>':'')+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div>'+detail+'<div class="item-bottom">'+comparison(item)+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
   }
@@ -298,6 +299,10 @@
       btn.setAttribute("aria-pressed",String(!present));btn.setAttribute("aria-label",(present?"Save ":"Unsave ")+item.title);
       if (filters.saved) results();
       toast(present?"Removed from saved listings":"Listing saved");
+    }
+    if (btn.hasAttribute("data-guide")) {
+      const item=listings().find(x=>String(x.id)===btn.dataset.guide);
+      if (item) Flows.openTradeGuide(item,isMine(item));
     }
     if (btn.hasAttribute("data-chat")) {
       const item=listings().find(x=>String(x.id)===btn.dataset.chat);

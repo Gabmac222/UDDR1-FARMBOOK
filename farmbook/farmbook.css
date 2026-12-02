@@ -139,3 +139,8 @@ main{padding-top:14px}.hero{min-height:208px;padding:22px 20px;align-items:start
 @media(max-width:350px){
   .brand{width:44px;min-height:44px;justify-content:center;gap:0;font-size:0;letter-spacing:0}
 }
+.listing-tools{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:1rem;margin-top:-5px}
+.listing-tools .listing-details{margin:0;max-width:100%}
+.listing-tools .listing-details[open]{flex-basis:100%}
+.deal-guide-link{display:inline-flex;align-items:center;gap:.35rem;color:var(--green);font-size:.86rem;font-weight:650;min-height:44px;padding:0}
+.deal-guide-link:hover{text-decoration:underline}

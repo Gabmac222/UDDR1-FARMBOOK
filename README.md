@@ -36,6 +36,23 @@ Choose **Buyer → Post buying request** and enter “need bigas yung 60 per kil
 
 Quick fill works on the phone using a bundled Taglish crop dictionary. Connected clients can refresh the dictionary from the [GitHub Pages crop API](https://gabmac222.github.io/UDDR1-FARMBOOK/api/v1/crops.json). A public GET returns version 1 and a list of crop names and aliases. The typed request stays on the device during parsing. This feature requires no model account, secret key, or inference budget.
 
+### Check a deal before replying
+
+Open **Tulong sa deal** on a listing. For a buyer requesting 100 kg of bigas at ₱60/kg, the guide shows ₱6,000 at the posted rate. For livestock priced per kilogram but listed by head count, it keeps the posted facts separate until the weight is known. Funding offers show the posted amount and term. When contacting another member, tap a question, edit it in Tawaran, and press Send when ready.
+
+Farmbook’s AI trading aide helps both parties clarify terms in plain Taglish. It selects two questions from a reviewed set for each of 15 trading situations. A grower responding to a buyer might ask about the required grade or whether a partial delivery works. All peso calculations use the listing on the phone. The model receives only the public guide catalog. Listing details, messages, and account information stay out of the model request.
+
+The web app and APK include the ranked guide for offline use. On first opening the guide while connected, the app can fetch the [public guide snapshot](https://gabmac222.github.io/UDDR1-FARMBOOK/api/v1/trade-guide.json) from GitHub Pages. Opening a listing or asking a question incurs no model charge.
+
+With DeepSeek R1 installed in Ollama on a maintainer’s computer, these commands regenerate and test the shared rankings.
+
+```sh
+node scripts/generate-trade-guide.mjs --provider ollama --model deepseek-r1:8b
+node --test scripts/trade-guide.test.cjs scripts/generate-trade-guide.test.mjs
+```
+
+For the hosted DeepSeek API, a maintainer can set a private `DEEPSEEK_API_KEY` and run `node scripts/generate-trade-guide.mjs --provider deepseek`. The script checks the grant balance first. It requests a single bounded completion only when the account reports enough grants and zero topped-up credit. A failed check, invalid ranking or network error leaves the existing guide in place. Review the resulting `farmbook/trade-snapshot.js` before packaging or publishing. The APK, browser and GitHub Pages use only the resulting rankings. [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/)
+
 ## Shared Firebase project
 
 The Firebase console display name is **UDDR1-FARMBOOK**. The APK and web client use project ID **farmbook-ph-market-26**. Its Firestore database is in Singapore (`asia-southeast1`). Firebase Authentication provides both guest and email/password sign-in. A private, owner-readable profile holds the registered member’s display name, municipality and role. Listings and conversations identify their owner by Firebase UID. Members can read shared listings. Only the listing owner can change availability, and only the two conversation participants can read or send messages in their thread. The rule source is in `backend/firestore.rules`. The local `farmbook/backend-config.js` contains the Firebase web client configuration used for this build. If moving the project through Git, restore that ignored file from Firebase Console → Project settings → Your apps, assigning the web configuration object to `window.FarmbookFirebaseConfig`.

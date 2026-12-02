@@ -1,6 +1,6 @@
 # UDDR1-FARMBOOK feature review
 
-Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot build 0.3.0.
+Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot build 0.4.0.
 
 ## What a member can do today
 
@@ -14,6 +14,7 @@ Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot bu
 | Post a harvest, rental, or funding need | Choose the post type, enter the details, review, and publish. Drafts survive a reload. Shared posts reach other members. Owners can close and reopen availability. |
 | Check a price | Comparable kilogram offers for kamatis, talong, and dry palay show a difference from a published benchmark. The price panel identifies the agency, geography, unit, and reporting period. |
 | Negotiate directly | Members can send price proposals, pickup details, and quick replies in private, two-person conversations. Practice listings identify their simulated chat. |
+| Prepare a reply | Tulong sa deal explains the posted rate and quantity, computes a total when units match, and offers two Taglish questions selected with DeepSeek. Tap a question to edit it in the conversation before sending. |
 | Find an official advisory | Weather, animal health, and program cards identify the agency and reference issue or publication date. Members can open the original government source. |
 
 The buyer and investor examples support sourcing and funding conversations. Pickup, actual payment, delivery, loan approval, and repayment are arranged by the parties. The APK supports device-only practice offline. Posting to the shared market and receiving another member’s messages require a connection.
@@ -38,4 +39,6 @@ The pitch proposes **20% lower production cost per hectare, 50% more working cap
 - Used two independent browser sessions against local Firebase emulators. A buyer discovered a farmer’s post, negotiated in both directions, reopened the conversation, and saw the listing disappear and reappear when the owner changed availability. The Firestore rules suite also checked that unauthenticated and unrelated clients cannot read private data or change another member’s offer.
 - Exercised guest registration, email verification, password reset, account sign-in on a separate browser, private profile access rules, and sign-out across tabs against Firebase emulators. Email action tests used emulator messages.
 - Tested buyer quick fill, a seller’s supply and rental workflows, farmer requests and investor funding terms. The quick-fill checks used offline sample input.
+- Tested the trade guide offline at 320, 390 and 768 pixels. Two independent Firebase emulator accounts confirmed that opening a suggested reply sends zero messages and pressing Send delivers the edited message once to the listing owner.
 - On an Android 15 emulator, updating from the public 0.2.0 APK retained the guest identity, saved listing, and Buyer role. The 0.3.0 pilot uses the same signing certificate. All 27 packaged web files matched source and Android pilot lint passed. Physical-device field testing remains open.
+- Updating the same pilot from 0.3.0 to 0.4.0 on Android 15 retained the Farmer role and a bookmarked buying request. The installed helper calculated ₱6,000 for that request and opened an editable question in Tawaran. All 29 packaged web files matched source and Android lint reported zero issues.
