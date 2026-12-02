@@ -1,0 +1,10 @@
+{
+  "name": "uddr1-farmbook",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/preview.mjs",
+    "dev": "node scripts/preview.mjs",
+    "build:site": "node scripts/build-site.mjs"
+  }
+}

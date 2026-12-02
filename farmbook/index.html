@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-PH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#164f35">
+  <meta name="description" content="Farmbook connects Filipino farmers, buyers, suppliers, and investors in one local agricultural marketplace.">
+  <title>Farmbook · Palengke</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="farmbook.css">
+  <link rel="stylesheet" href="flows.css">
+  <script src="market-data.js" defer></script>
+  <script src="backend-config.js" defer></script>
+  <script src="backend.js" defer></script>
+  <script src="flows.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast"><div class="mast-inner">
+    <a class="brand" href="#market" aria-label="Farmbook market"><img src="mark.svg" alt="" width="40" height="40">Farmbook</a>
+    <div class="header-tools">
+      <label class="search-wrap"><span data-icon="search"></span><input type="search" id="search" autocomplete="off" placeholder="Search the market" aria-label="Search market listings"></label>
+      <button class="role-pill" id="role-pill" aria-haspopup="dialog"></button>
+      <span class="avatar" id="avatar" aria-hidden="true">JM</span>
+    </div>
+  </div></header>
+  <div id="connection-feedback" class="connection-feedback" role="status" hidden><span></span> <button data-act="settings">Connection settings</button></div>
+  <main id="main" tabindex="-1"></main>
+  <nav class="bottom-nav" aria-label="Main navigation"><div class="nav-inner" id="navigation"></div></nav>
+  <dialog id="market-dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <noscript>Enable JavaScript to try the Farmbook marketplace.</noscript>
+</body></html>

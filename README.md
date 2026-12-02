@@ -1,0 +1,87 @@
+# UDDR1-FARMBOOK
+
+Farmbook gives a grower a second offer to compare before selling a harvest. A farmer in Bayambang can post a crop, compare a dated farmgate benchmark, and agree on pickup directly with a buyer. The same market lets growers find equipment and discuss farm capital.
+
+[Visit the landing page](https://uddr1-farmbook.web.app/) · [Open the web market](https://uddr1-farmbook.web.app/app/) · [Download the Android APK](https://github.com/Gabmac222/UDDR1-FARMBOOK/releases/latest/download/Farmbook.apk) · [GitHub Pages](https://gabmac222.github.io/UDDR1-FARMBOOK/)
+
+[Read the ten-slide pitch](https://uddr1-farmbook.web.app/media/farmbook-pitch.pdf) · [Read the feature review](FEATURE-REVIEW.md)
+
+## Scan on your phone
+
+| Open the web app | Download the Android pilot |
+| --- | --- |
+| [<img src="qr/farmbook-web.png" width="160" alt="Web app QR code">](https://uddr1-farmbook.web.app/app/) | [<img src="qr/farmbook-android.png" width="160" alt="Android APK QR code">](https://uddr1-farmbook.web.app/download) |
+
+## Developed by
+
+- JOHN VINCENT MISA
+- ARVIN LOUISE BIASBAS
+- ROWENA ZARATAN HURLEY
+
+Farmbook is a mobile marketplace for Filipino farmers, buyers, suppliers, and investors. The browser app and Android APK use the same screens. Both can publish listings, compare dated farmgate prices, and negotiate in private conversations.
+
+## Try the app
+
+Download **Farmbook.apk** from the latest GitHub release and install it on Android 8.0 or later. With Android platform tools and a USB-connected test device, run `adb install -r Farmbook.apk`. Android may ask you to allow installation from the app that opened the APK.
+
+Use the role pill at the top to choose Farmer, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
+
+To try a real exchange, use the APK on one device and a separate browser profile or another phone for the buyer. Choose **Shared Farmbook market** on both. Post a crop from the first device, open that listing on the second, and tap **Chat / Tawad**. Replies arrive in the seller’s **Chat** tab. Switching roles on one installation keeps the same account. Clearing app data or browser storage creates a new anonymous account.
+
+The example listings carry a **Sample** label in the shared market. Their chats are simulated. New member listings use Firestore and real messages. Loan listings support negotiation only. Benchmarks identify their source, geography, and reporting period under **View price sources**.
+
+## Shared Firebase project
+
+The Firebase console display name is **UDDR1-FARMBOOK**. The APK and web client use project ID **farmbook-ph-market-26**. Its Firestore database is in Singapore (`asia-southeast1`). Anonymous Firebase Authentication identifies each installation. Members can read shared listings. Only the listing owner can change availability, and only the two conversation participants can read or send messages in their thread. The rule source is in `backend/firestore.rules`. The local `farmbook/backend-config.js` contains the Firebase web client configuration used for this build. If moving the project through Git, restore that ignored file from Firebase Console → Project settings → Your apps, assigning the web configuration object to `window.FarmbookFirebaseConfig`.
+
+## Iterate in a browser
+
+From the workspace root run:
+
+```sh
+npm start
+```
+
+Open **http://127.0.0.1:4173**. Edit files in `farmbook/` and refresh. The preview uses Node.js and serves only that directory. Set `FARMBOOK_PORT` to use another port.
+
+Under **Profile & market connection**, choose **This device only** for offline demonstrations. Posts, draft forms, bookmarks, and practice chats stay in browser or app storage. Returning to the shared market keeps local practice posts separate.
+
+## Use the local Firebase test market
+
+With Firebase CLI and a compatible Java runtime installed, start Auth and Firestore from a separate terminal:
+
+```sh
+cd backend
+npm ci
+npm run emulators
+```
+
+Select **Local Firebase test market** in the app settings. To connect an Android test device over USB, enable USB debugging and forward the two loopback ports:
+
+```sh
+adb reverse tcp:9099 tcp:9099
+adb reverse tcp:8080 tcp:8080
+```
+
+The browser and the connected APK can then test against the same local data. To run the database permission tests, stop the running emulators and run `npm test` inside `backend/`. After editing `backend/src/shared.js`, run `npm run build` there to refresh the bundled Firebase client.
+
+## Rebuild the Android package
+
+Open `android/` in Android Studio, or configure the Android SDK with platform 36 and a compatible Gradle JDK and run:
+
+```sh
+cd android
+./gradlew :app:lintDebug :app:assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Gradle packages `farmbook/` directly, so rebuilding picks up web changes. The supplied build is debug-signed for sideloaded prototype tests.
+
+## Edit the ad
+
+The editable Remotion composition and its bundled footage, fonts, and score are under `farmbook-ad/`. Run `npm ci` there, then `npm run studio` to preview or `npm run render` to export the MP4.
+
+## Build the public site
+
+The landing page lives in `landing/`. The publish step includes the pitch PDF, ad, QR codes, and Farmbook assets. With the local web client configuration present, run `npm run build:site`. The result in `dist-site/` is the Firebase Hosting site, with the market at `/app/` and the stable Android release redirect at `/download`. The Firebase target is `hosting:farmbook`.
+
+On pushes to `main`, GitHub Actions builds the landing page for GitHub Pages with `node scripts/build-site.mjs --github-pages`. Its app links open the Firebase-hosted market so a returning member sees the same device-bound account from either landing page.

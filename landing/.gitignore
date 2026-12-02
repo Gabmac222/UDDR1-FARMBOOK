@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.inspector/
+# Local studio preview mounts and map
+/app
+/media
+/qr
+/inspector.map.json

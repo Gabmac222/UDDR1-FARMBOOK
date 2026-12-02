@@ -1,0 +1,37 @@
+# UDDR1-FARMBOOK feature review
+
+Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot build 0.2.0.
+
+## What a member can do today
+
+| Pitch promise | Available in the web app and APK |
+| --- | --- |
+| Choose a role | On first opening the market, select Farmer, Buyer, Seller, or Investor. Return visits retain the role. The top role button also opens profile and municipality settings. |
+| Find a trading partner | Search listings by product or place. Filter by category, intent, municipality, or saved items. Open an offer to see price, unit, quantity, and seller details. |
+| Post a harvest, rental, or funding need | Choose the post type, enter the details, review, and publish. Drafts survive a reload. Shared posts reach other members. Owners can close and reopen availability. |
+| Check a price | Comparable kilogram offers for kamatis, talong, and dry palay show a difference from a published benchmark. The price panel identifies the agency, geography, unit, and reporting period. |
+| Negotiate directly | Members can send price proposals, pickup details, and quick replies in private, two-person conversations. Practice listings identify their simulated chat. |
+| Find an official advisory | Weather, animal health, and program cards identify the agency and reference issue or publication date. Members can open the original government source. |
+
+The buyer and investor examples support sourcing and funding conversations. Pickup, actual payment, delivery, loan approval, and repayment are arranged by the parties. The APK supports device-only practice offline. Posting to the shared market and receiving another member’s messages require a connection.
+
+## Remaining work for wider use
+
+| Priority | Gap seen in this review | What would demonstrate completion |
+| --- | --- | --- |
+| Pilot | Farmgate comparisons use three bundled references. Regions, product grades, and harvest periods can differ from an offer. | Refresh prices on an agreed schedule. Show commodity, grade, geography, period, and source at comparison time. Show a clear unavailable or stale state when a defensible match is missing. |
+| Pilot | The advisory tab is a curated reading list. An older bulletin can describe areas whose status has since changed. | Update official bulletins with issue date, affected locations, and expiry or supersession. Test that a withdrawn alert disappears from current alerts and remains identifiable in the archive. |
+| Pilot | Anonymous sign-in ties listings and conversations to one installation or browser profile. | Provide an optional recoverable sign-in. Reinstall on a second phone and recover the same listings and private threads after proving account ownership. |
+| Field test | The under-30-second posting goal, legibility, and use on weak Philippine mobile connections still need measurements with the intended users. | Observe first-time farmers posting a priced harvest on their own Android phones. Record time, failed attempts, data transferred, and whether each farmer can identify the benchmark period and send a pickup message without help. |
+| Wider public release | Members can close an offer. Correcting its price requires a replacement listing, and the app has no member-facing report or block action. The APK currently uses the prototype signing key. | Let an owner correct an offer while keeping existing conversations intact. Exercise a report-and-review path and block unwanted contacts. Verify installation and updates with the intended long-term distribution key. |
+
+## What the pilot should measure
+
+The pitch proposes **20% lower production cost per hectare, 50% more working capital per farm, 20% higher yield per hectare, and 80% active member participation**. Establish a baseline for the same crop and season and define an active member before reporting results. Sponsored agri-ads, paid boosts, and aggregate institutional reports are proposed revenue streams.
+
+## Verification
+
+- Exercised first-time, dismissed, returning, and explicit role selection. Checked all four roles, draft recovery, posting, source-linked price comparisons, advisory dates, bookmarks, and practice chat in Chromium.
+- Opened all four navigation tabs at widths of 320, 390, 768, and 1440 pixels and checked for horizontal overflow.
+- Used two independent browser sessions against local Firebase emulators. A buyer discovered a farmer’s post, negotiated in both directions, reopened the conversation, and saw the listing disappear and reappear when the owner changed availability. The Firestore rules suite also checked that unauthenticated and unrelated clients cannot read private data or change another member’s offer.
+- Rebuilt the signed APK, matched all 24 bundled web assets to source, and verified its signer matches 0.1.0. An Android 15 emulator accepted the in-place 0.2.0 update and retained the member’s selected role. Android lint returned zero errors and three warnings. Physical-device field testing remains open.

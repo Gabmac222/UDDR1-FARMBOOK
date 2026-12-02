@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "farmbook-ph-market-26"
+  },
+  "targets": {
+    "farmbook-ph-market-26": {
+      "hosting": {
+        "farmbook": ["uddr1-farmbook"]
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*-debug.log
+node_modules/
+.remotion/
+.DS_Store
+~$*
+farmbook/backend-config.js
+
+# Build output, locally installed design tools and office working files
+dist-site/
+.firebase/
+.inspector/
+*.pptx
+*.docx
+*.apk

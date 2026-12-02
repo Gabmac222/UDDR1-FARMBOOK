@@ -1,0 +1,18 @@
+{
+  "hosting": {
+    "target": "farmbook",
+    "public": "dist-site",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "redirects": [
+      {
+        "source": "/download",
+        "destination": "https://github.com/Gabmac222/UDDR1-FARMBOOK/releases/latest/download/Farmbook.apk",
+        "type": 302
+      }
+    ]
+  }
+}

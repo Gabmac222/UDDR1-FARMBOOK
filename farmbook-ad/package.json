@@ -1,0 +1,15 @@
+{
+  "name": "farmbook-vertical-ad",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "studio": "NODE_OPTIONS=--require=./loopback.cjs remotion studio src/index.tsx --port=4831",
+    "render": "NODE_OPTIONS=--require=./loopback.cjs remotion render src/index.tsx FarmbookAd \"../Farmbook - Mula sa Bukid.mp4\" --codec=h264 --pixel-format=yuv420p --crf=19 --concurrency=3"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "remotion": "4.0.547",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}

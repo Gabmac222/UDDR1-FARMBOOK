@@ -1,0 +1,40 @@
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { basename, join } from "node:path";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const base = "https://uddr1-farmbook.web.app";
+const pages = process.argv.includes("--github-pages");
+const out = join(root, "dist-site");
+const stamp = join(out, ".farmbook-build");
+if (existsSync(out) && !existsSync(stamp)) {
+  throw new Error("dist-site already exists outside the Farmbook build. Move it before building.");
+}
+if (existsSync(out)) await rm(out, {recursive:true});
+await mkdir(out);
+await writeFile(stamp,"Farmbook static output\n");
+
+async function copy(source,destination) {
+  await cp(join(root,source),join(out,destination),{recursive:true,filter:path=>!basename(path).startsWith(".")});
+}
+for (const name of ["index.html","landing.css","landing.js"]) {
+  await copy("landing/"+name,name);
+}
+if (existsSync(join(root,"landing/assets"))) await copy("landing/assets","assets");
+await copy("qr","qr");
+await copy("public-media/farmbook-pitch.pdf","media/farmbook-pitch.pdf");
+await copy("Farmbook - Mula sa Bukid.mp4","media/farmbook.mp4");
+await copy("farmbook/assets","app/assets");
+await copy("farmbook/mark.svg","app/mark.svg");
+if (pages) {
+  const landing=await readFile(join(out,"index.html"),"utf8");
+  await writeFile(join(out,"index.html"),landing.replaceAll('href="./app/', 'href="'+base+'/app/'));
+  const app=base+"/app/";
+  await writeFile(join(out,"app/index.html"),'<!doctype html><html lang="en"><meta charset="utf-8"><title>Open Farmbook</title><meta http-equiv="refresh" content="0;url='+app+'"><script>location.replace("'+app+'"+location.search+location.hash)</script><p><a href="'+app+'">Open the Farmbook market</a></p></html>');
+} else {
+  for (const file of ["index.html","app.js","flows.js","backend-config.js","backend.js","firebase-shared.js","market-data.js","farmbook.css","flows.css"]) {
+    await copy("farmbook/"+file,"app/"+file);
+  }
+}
+console.log("Built the Farmbook " + (pages ? "GitHub Pages" : "Firebase Hosting") + " site in dist-site/.");

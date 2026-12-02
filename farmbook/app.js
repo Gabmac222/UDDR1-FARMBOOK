@@ -1,0 +1,280 @@
+"use strict";
+(() => {
+  const {people, benchmarks, listings: seed} = window.FarmbookData;
+  const $ = selector => document.querySelector(selector);
+  const views = {market:["Market","Palengke","market"],post:["Post","Benta/Hanap","post"],chat:["Chat","Tawaran","chat"],advisory:["Advisory","DA/Gov","shield"]};
+  const categoryIcons = {All:"grid",Crops:"sprout",Equipment:"tractor",Livestock:"pig",Capital:"coins",Inputs:"bag"};
+  const paths = {
+    search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+    market:'<path d="M3 9 5 4h14l2 5v2a3 3 0 0 1-4.5 2.5A3.1 3.1 0 0 1 12 13a3.1 3.1 0 0 1-4.5.5A3 3 0 0 1 3 11V9ZM5 14v6h14v-6M9 20v-4h4v4M3 9h18"/>',
+    post:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8m-4-4h8"/>',
+    chat:'<path d="M20.7 11.6a8.6 8.6 0 0 1-8.8 8.2c-1.5 0-2.9-.3-4.1-.9l-5 1.6 1.5-4.3A8.2 8.2 0 0 1 3 11.6a8.9 8.9 0 0 1 17.7 0Z"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.6"/>',
+    shield:'<path d="M12 2.8c2 2.1 5.8 3.2 8 3.9v5.2c0 4.5-4 7.8-8 10-4-2.2-8-5.5-8-10V6.7c2.2-.7 6-1.8 8-3.9Z"/><path d="m8.4 11.7 2.6 2.6 4.8-5"/>',
+    chevron:'<path d="m7 9 5 5 5-5"/>',next:'<path d="m9 6 6 6-6 6"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',
+    grid:'<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.4"/>',
+    sprout:'<path d="M12 21v-8M12 16C5 16 3 12 3 7c6 0 9 3 9 9Zm0-3c0-7 4-10 10-10 0 7-4 10-10 10Z"/>',
+    tractor:'<circle cx="7" cy="16" r="4.5"/><circle cx="18.5" cy="18" r="2.8"/><path d="M5.5 11V5h6l2.5 8h4l2 2m-9 3h4M4 5h9m4 8V8"/>',
+    pig:'<path d="m7 7-1-4 5 3c4-.9 8 .7 9 4l2 1v4l-2 1-1 4h-3l-.7-2h-5L9 20H6l-1-4C2 13 3 9 7 7Z"/><path d="M4 11q-3-1-2-4m14.5 3h.1"/>',
+    coins:'<ellipse cx="9" cy="7" rx="6.5" ry="3"/><path d="M2.5 7v4c0 2.3 5.6 3.7 9 2.4m-9-2.4v4c0 2 4.8 3.4 8 2.8m4.8-11v2"/><ellipse cx="16.5" cy="13" rx="5" ry="2.7"/><path d="M11.5 13v4.8c0 3.6 10 3.6 10 0V13"/>',
+    bag:'<path d="m8 7-2-4h12l-2 4 4 9c1 3-1 5-4 5H8c-3 0-5-2-4-5l4-9Z"/><path d="M8 7h8m-6 7 2 2 3-4"/>',
+    filter:'<path d="M3 7h7m4 0h7M3 17h12m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>',
+    bookmark:'<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5v16L12 17l-6 3.5Z"/>',
+    pin:'<path d="M19.5 10c0 5.5-7.5 11-7.5 11S4.5 15.5 4.5 10a7.5 7.5 0 0 1 15 0Z"/><circle cx="12" cy="10" r="2.3"/>',
+    user:'<circle cx="12" cy="8" r="3.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+    wheat:'<path d="M4 21 18 7m-8 8C6 15 5 12 5 9c4 .3 6 2 5 6Zm4-4c-3-1.5-3.5-4.7-2.8-7.5 3 1.2 4 3.5 2.8 7.5Zm-4 4c2-3 5-3.3 8-2.7-1 3.4-4.4 5.1-8 2.7Zm8-8c-1-3 1-4.7 3-5 .4 2.5-.7 4.4-3 5Z"/>',
+    tomato:'<path d="M12 8c-4.8-3-9-.1-9 5.1 0 5.2 4.3 8 9 8s9-2.8 9-8c0-5.2-4.2-8.1-9-5.1Z"/><path d="m7.8 5 4.2 3 4-3m-5.5 6 1.5-3 2.4 2.5M12 8c0-3 .5-4.5 2-6"/>',
+    eggplant:'<path d="M16 7c3.8 1.7 4.7 5.4 2.2 8.7C15 20.5 8 21.5 4.6 21.2c-2-.1-2.4-1.6-.7-2.7 4.5-3 5.2-6.3 7.3-9.1 1.7-2.3 3-3.1 4.8-2.4Z"/><path d="m13 6 2 2.5-.8 3.2 3-1.8 3.1 1.4-1.2-3.8M16 7c0-2 1-3.5 3.6-4.5"/>',
+    chart:'<path d="M4 4v16h17M8 15v-4m5 4V7m5 8v-6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/>',
+    tag:'<path d="M3.5 4h8l9 9-7 7-10-9Z"/><circle cx="8" cy="8" r=".8"/>', deal:'<path d="M3 6h3l2 9h10l2-6H7m3 10h.1m7 0h.1"/>',
+    leaf:'<path d="M4 19C0 9 10 3 21 3c0 11-7 20-17 16Zm0 0L15 9"/>',
+    cloud:'<path d="M7 17H6a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10.4-.1A4 4 0 1 1 18 17h-1m-7 1-1 3m5-3-1 3"/>',
+    trend:'<path d="m3 16 7-7 4 4 7-8m-6 0h6v6"/>',down:'<path d="m5 6 11 11m-8 0h8V9"/>',
+    stock:'<path d="m3.5 7 8.5-4 8.5 4v10L12 21l-8.5-4V7Zm0 0 8.5 4 8.5-4M12 11v10"/>'
+  };
+  function icon(name,size=20) {
+    return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name] || paths.leaf)+'</svg>';
+  }
+  const h = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  const money = n => "₱" + Number(n).toLocaleString("en-PH",{maximumFractionDigits:2});
+  const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem("farmbook."+key)) ?? fallback; } catch { return fallback; } };
+  const save = (key,value) => {try { localStorage.setItem("farmbook."+key,JSON.stringify(value)); } catch {toast("Storage is unavailable. Changes last for this visit.");}};
+  const previousRole = load("role", null);
+  let role = previousRole || "Farmer";
+  if (!Object.hasOwn(people,role)) role = "Farmer";
+  let custom = load("listings",[]), saved = load("saved",[]), view = "market";
+  if (!Array.isArray(custom)) custom = [];
+  if (!Array.isArray(saved)) saved = [];
+  const backend = window.FarmbookBackend;
+  function selectedConnection() {
+    try {
+      return localStorage.getItem("farmbook.connection") || (backend?.cloudConfigured() ? "cloud" : "device");
+    } catch { return "device"; }
+  }
+  const connection = selectedConnection();
+  const isShared = () => connection !== "device";
+  let session = {mode:isShared() ? "connecting" : "local"};
+  let sharedListings = [], sharedThreads = [];
+  let personal = load("profile", {});
+  if (!personal || typeof personal !== "object") personal = {};
+  function profile() {
+    if (!isShared() && !personal.name) return people[role];
+    const name = personal.name || role + " " + (session.uid || "member").slice(-4);
+    return {name, place:personal.place || people[role].place, short:name.split(" ")[0],
+      initials:name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase()};
+  }
+  function updateProfile(name,place) {
+    personal = {name,place}; save("profile",personal);
+    header(); if(view==="market") market();
+  }
+  function changeConnection(value) {
+    try {
+      localStorage.setItem("farmbook.connection",value);
+      location.reload();
+    } catch { toast("Enable device storage to change markets."); }
+  }
+  const listings = () => [...(isShared() ? sharedListings : custom),...seed];
+  const stateLabel = () => ({local:"This device", connecting:"Connecting…", online:connection==="cloud"?"Shared market":"Local test market", error:"Connection unavailable"})[session.mode] || "Connecting…";
+  function refreshNetwork() {
+    const feedback=$("#connection-feedback");
+    feedback.hidden=session.mode!=="error";
+    feedback.querySelector("span").textContent="The shared market is unavailable. Your drafts are saved on this device.";
+    const label = $("#market-connection"); if (label) label.textContent = stateLabel();
+    if (view==="chat") Flows.renderChat($("#main"));
+  }
+  const emptyFilters = () => ({category:"All",kind:"All",place:"All",saved:false,mine:false,query:""});
+  let filters = emptyFilters();
+  const countFilters = () => Number(filters.kind!=="All")+Number(filters.place!=="All")+Number(filters.saved)+Number(filters.mine);
+  let timer;
+  function toast(message) {
+    clearTimeout(timer);
+    $("#toast").textContent = message;
+    $("#toast").classList.add("show");
+    timer = setTimeout(() => $("#toast").classList.remove("show"),2700);
+  }
+  function header() {
+    const p = profile();
+    $("#avatar").textContent = p.initials;
+    $("#role-pill").innerHTML = icon(({Farmer:"sprout",Buyer:"market",Seller:"tractor",Investor:"coins"})[role],19)+'<span>'+role+'</span>'+icon("chevron",15);
+    $("#role-pill").setAttribute("aria-label","Choose your role. Current role "+role);
+    $("#navigation").innerHTML = Object.entries(views).map(([key,[name,sub,glyph]]) => '<a href="#'+key+'" '+(view===key?'aria-current="page"':'')+'>'+icon(glyph,22)+'<span>'+name+'<small>'+sub+'</small></span></a>').join("");
+  }
+  function show(viewName,focus=false) {
+    view = Object.hasOwn(views,viewName) ? viewName : "market";
+    header();
+    document.title = "Farmbook · "+views[view][1];
+    if (view==="market") market();
+    else ({post:Flows.renderPost,chat:Flows.renderChat,advisory:Flows.renderAdvisory})[view]($("#main"));
+    if (focus) { $("#main").focus({preventScroll:true}); window.scrollTo(0,0); }
+  }
+  function go(next) {
+    if (location.hash==="#"+next) show(next,true);
+    else location.hash=next;
+  }
+  function setRole(next) {
+    if (!Object.hasOwn(people,next)) return;
+    role = next; save("role",role); filters=emptyFilters(); $("#search").value="";
+    if (view==="market" && location.hash!=="#welcome") show("market"); else go("market");
+  }
+  async function addListing(item) {
+    if (isShared()) {
+      if (session.mode !== "online") throw new Error("Connection unavailable. Check the market connection and try again.");
+      await backend.createListing(item);
+    } else {
+      custom = [item, ...custom.filter(row=>row.id!==item.id)];
+      save("listings",custom);
+    }
+    filters=emptyFilters(); $("#search").value="";
+  }
+  function market() {
+    const identity=profile();
+    $("#main").innerHTML='<section class="hero"><div class="hero-content"><p class="greeting">'+icon("sun",18)+' MAGANDANG ARAW, '+h(identity.short.toLocaleUpperCase())+'</p><h1>Ang iyong <em>Palengke.</em></h1><p class="hero-sub">Buy, sell, and connect with your farming community.</p><button class="hero-action" data-act="new">'+icon("plus",19)+' Create a post</button></div><span class="hero-location">'+icon("pin",16)+h(identity.place)+', PH</span></section>'+
+    '<div class="market-layout"><section class="feed" aria-labelledby="feed-title"><div class="section-heading"><div class="feed-title"><h2 id="feed-title">Market feed</h2><span id="feed-count" aria-live="polite"></span></div><button class="outline filter-button" data-act="filter">'+icon("filter",18)+' Filters'+(countFilters()?' ('+countFilters()+')':'')+'</button></div><div class="chips" aria-label="Listing category">'+Object.entries(categoryIcons).map(([name,glyph])=>'<button data-cat="'+name+'" aria-pressed="'+(filters.category===name)+'">'+icon(glyph,17)+(name==="All"?"All listings":name)+'</button>').join("")+'</div><div id="cards"></div><button class="market-connection" data-act="settings">Market connection · <span id="market-connection">'+stateLabel()+'</span></button></section>'+sidebar()+'</div>';
+    results();
+  }
+  function sidebar() {
+    return '<aside class="side"><section class="panel watch"><div class="panel-heading"><span class="panel-glyph">'+icon("chart",23)+'</span><h2>Farmgate watch</h2><button class="icon-button" data-act="prices" aria-label="About these farmgate prices">'+icon("info",17)+'</button></div><p class="panel-sub">DA &amp; PSA benchmarks · Q3 2026</p><div class="rate-list">'+Object.entries(benchmarks).map(([key,b])=>'<div class="rate"><span class="crop-icon '+key+'">'+icon(b.icon,23)+'</span><div><strong>'+b.name+'</strong><small>'+b.en+'</small></div><b>'+money(b.price)+'<small>/kg</small></b></div>').join("")+'</div><button class="panel-footer" data-act="prices">View price sources '+icon("next",16)+'</button></section>'+
+    '<section class="panel notice"><div class="notice-label">'+icon("shield",17)+' GOVERNMENT ADVISORY</div><h2>El Niño outlook</h2><p>Check the PAGASA outlook before planning your next planting.</p><button data-act="weather">Read advisory '+icon("next",16)+'</button></section></aside>';
+  }
+  function score(item) {
+    if (item.ownerUid || custom.some(x=>x.id===item.id)) return -2;
+    if (role==="Buyer" && item.kind==="Selling") return -1;
+    if (role==="Investor" && item.category==="Capital" && item.kind==="Looking for") return -1;
+    if (role==="Seller" && ["Equipment","Inputs"].includes(item.category) && item.kind==="Looking for") return -1;
+    return 0;
+  }
+  function isMine(item) {
+    return item.ownerUid ? item.ownerUid===session.uid : custom.some(row=>row.id===item.id);
+  }
+  function myListings() {
+    filters={...emptyFilters(),mine:true}; $("#search").value="";
+    go("market");
+    requestAnimationFrame(()=>$(".feed")?.scrollIntoView({block:"start"}));
+  }
+  async function toggleAvailability(btn) {
+    const item=listings().find(row=>String(row.id)===btn.dataset.availability);
+    if (!item || !isMine(item)) return;
+    btn.disabled=true;
+    const available=Boolean(item.closed);
+    try {
+      if (item.ownerUid) await backend.setAvailability(item,available);
+      else { item.closed=!available; save("listings",custom); }
+      if (view==="market") results();
+      toast(available?"Listing is available again":"Listing marked unavailable");
+    } catch { btn.disabled=false; toast("Could not update availability. Try again."); }
+  }
+  function matches(item) {
+    return (filters.mine ? isMine(item) : !item.closed)
+      && (filters.category==="All" || item.category===filters.category)
+      && (filters.kind==="All" || item.kind===filters.kind)
+      && (filters.place==="All" || item.place===filters.place)
+      && (!filters.saved || saved.includes(item.id))
+      && [item.title,item.place,item.person,item.category,item.kind,item.detail].join(" ").toLowerCase().includes(filters.query.trim().toLowerCase());
+  }
+  function results() {
+    const list=listings().filter(matches).sort((a,b)=>score(a)-score(b));
+    $("#feed-count").textContent=list.length+" listing"+(list.length===1?"":"s");
+    $("#cards").innerHTML=list.length?list.map(card).join(""):'<div class="empty">'+icon("search",31)+'<h3>No matching listings</h3><p>Try another crop, municipality, or category.</p><button class="outline" data-act="reset">Clear filters</button></div>';
+  }
+  function benchmarkFor(item) {
+    if (item.unit!=="kg") return;
+    const key=item.benchmark || ({kamatis:"tomato",tomato:"tomato",talong:"eggplant",eggplant:"eggplant","dry palay":"palay"})[String(item.title).trim().toLowerCase()];
+    return benchmarks[key];
+  }
+  function comparison(item) {
+    const b = benchmarkFor(item);
+    if (!b) return '<span class="neutral-meta">'+icon("stock",14)+h(item.quantity)+'</span>';
+    const delta=Number((item.price-b.price).toFixed(2));
+    return '<button class="comparison '+(delta<0?'below':'above')+'" data-act="prices" aria-label="See benchmark for '+h(item.title)+'">'+icon(delta<0?"down":"trend",14)+(delta===0?'At farmgate average':money(Math.abs(delta))+' '+(delta<0?'below':'above')+' farmgate')+'</button>';
+  }
+  function card(item) {
+    const isSaved=saved.includes(item.id);
+    const kindIcon=({"Selling":"tag","Buying":"deal","Looking for":"search","Funding":"coins","For rent":"tractor"})[item.kind] || "tag";
+    const imagePath=String(item.image||"");
+    const manage=isMine(item) ? '<div class="owner-actions"><span>'+ (item.closed?'Unavailable':'Your listing')+'</span><button type="button" data-availability="'+h(item.id)+'">'+(item.closed?'Make available':'Mark unavailable')+'</button></div>':'';
+    const photo=/^assets\/[a-z0-9_-]+\.webp$/i.test(imagePath)?'<img src="'+h(imagePath)+'" loading="lazy" alt="">':'<span class="photo-art">'+icon(categoryIcons[item.category],68)+'</span>';
+    return '<article class="listing"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(isShared() && !item.ownerUid?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div><div class="item-bottom">'+comparison(item)+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
+  }
+  const dialog=$("#market-dialog");
+  function modal(title,body) {
+    $("#dialog-content").innerHTML='<div class="dialog-heading"><h2 id="dialog-title">'+title+'</h2><button class="icon-button" data-close aria-label="Close">'+icon("x")+'</button></div>'+body;
+    dialog.showModal();
+  }
+  function priceInfo() {
+    modal("Farmgate prices",'<p>Compare offers with published prices paid to farmers. Region, quality, and harvest date can affect your local price.</p>'+Object.values(benchmarks).map(b=>'<div class="source-row"><b>'+b.name+' · '+money(b.price)+'/kg</b><span>'+b.area+' · '+b.period+'</span><a href="'+b.source+'" target="_blank" rel="noopener">Read '+b.agency+' report</a></div>').join("")+'<p class="small-print">Bigas is milled rice. The palay benchmark applies to unhusked rice. Benchmarks are dated snapshots.</p>');
+  }
+  function filterDialog() {
+    const options=(values,current)=>values.map(x=>'<option '+(current===x?'selected':'')+' value="'+h(x)+'">'+h(x)+'</option>').join("");
+    modal("Filter listings",'<form id="filter-form"><label>Listing type<select name="kind">'+options(["All","Selling","Buying","Looking for","For rent","Funding"],filters.kind)+'</select></label><label>Municipality or city<select name="place">'+options(["All",...new Set(listings().map(x=>x.place))],filters.place)+'</select></label><label class="check"><input type="checkbox" name="saved" '+(filters.saved?'checked':'')+'> Show saved listings only</label><label class="check"><input type="checkbox" name="mine" '+(filters.mine?'checked':'')+'> My listings, including unavailable</label><div class="filter-actions"><button class="outline" type="button" data-act="reset">Reset all</button><button class="primary" type="submit">Show listings</button></div></form>');
+  }
+  function reset() { filters=emptyFilters();$("#search").value="";if(dialog.open)dialog.close(); market(); }
+  document.addEventListener("submit", e=>{
+    if (e.target.id!=="filter-form") return;
+    e.preventDefault(); const data=new FormData(e.target);
+    filters.kind=data.get("kind");filters.place=data.get("place");filters.saved=data.has("saved");filters.mine=data.has("mine");
+    dialog.close();market();$(".filter-button").focus();
+  });
+  document.addEventListener("click", e=>{
+    const btn=e.target.closest("button");
+    if (!btn) return;
+    if (btn.hasAttribute("data-close")) dialog.close();
+    if (btn.dataset.availability) toggleAvailability(btn);
+    if (btn.dataset.cat) { filters.category=btn.dataset.cat; document.querySelectorAll("[data-cat]").forEach(x=>x.setAttribute("aria-pressed",String(x===btn))); results(); }
+    if (btn.hasAttribute("data-save")) {
+      const item=listings().find(x=>String(x.id)===btn.dataset.save);
+      if (!item) return;
+      const present=saved.includes(item.id);
+      saved=present?saved.filter(id=>id!==item.id):[...saved,item.id];save("saved",saved);
+      btn.setAttribute("aria-pressed",String(!present));btn.setAttribute("aria-label",(present?"Save ":"Unsave ")+item.title);
+      if (filters.saved) results();
+      toast(present?"Removed from saved listings":"Listing saved");
+    }
+    if (btn.hasAttribute("data-chat")) {
+      const item=listings().find(x=>String(x.id)===btn.dataset.chat);
+      if(item) Flows.openChat(item);
+    }
+    const action=btn.dataset.act;
+    if (action==="new") go("post");
+    if (action==="prices") priceInfo();
+    if (action==="filter") filterDialog();
+    if (action==="reset") reset();
+    if (action==="settings") Flows.openSettings();
+    if (action==="weather") Flows.openAdvisory("weather");
+  });
+  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
+  $("#search").addEventListener("input",e=>{
+    filters.query=e.target.value;
+    if (view!=="market") { history.pushState(null,"","#market"); show("market"); } else results();
+    if (filters.query.trim()) {
+      const feed=$(".feed");
+      if (feed && feed.getBoundingClientRect().top>innerHeight*0.7) feed.scrollIntoView({block:"start"});
+    }
+  });
+  $("#role-pill").addEventListener("click",()=>Flows.openRoles());
+  document.querySelectorAll("[data-icon]").forEach(node=>node.innerHTML=icon(node.dataset.icon,18));
+  Flows.init({role:()=>role,setRole,profile,updateProfile,connection,changeConnection,stateLabel,
+    isShared,backend,myListings,sharedThreads:()=>sharedThreads,session:()=>session,listings,addListing,go,icon,toast});
+  function route(focus) {
+    show(location.hash.slice(1),focus);
+    const firstMarketVisit = !focus && view==="market" && !previousRole &&
+      !load("welcomeSeen", false) && !personal.name && !custom.length && !saved.length;
+    if (location.hash==="#welcome" || firstMarketVisit) {
+      save("welcomeSeen",true);
+      Flows.openRoles();
+    }
+  }
+  window.addEventListener("hashchange",()=>route(true));
+  route(false);
+  if (backend) backend.start({
+    onState(next) { session=next; header(); refreshNetwork(); },
+    onListings(rows) {
+      sharedListings=rows;
+      if (view==="market" && $("#cards")) results();
+    },
+    onThreads(rows) {
+      sharedThreads=rows;
+      if (view==="chat") Flows.renderChat($("#main"));
+    }
+  }).catch(()=>{ session={mode:"error"}; refreshNetwork(); });
+})();

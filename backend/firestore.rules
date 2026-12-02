@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function bounded(text, maxLen) { return text is string && text.size() > 0 && text.size() <= maxLen; }
+    function listing(id) { return get(/databases/$(database)/documents/farmbookListings/$(id)).data; }
+    function thread(id) { return get(/databases/$(database)/documents/farmbookThreads/$(id)).data; }
+    function member(data) { return signedIn() && request.auth.uid in data.members; }
+
+    match /farmbookListings/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && id.matches('post-[A-Za-z0-9-]{1,70}')
+        && request.resource.data.keys().hasOnly(['title','category','kind','price','unit','quantity','place','person','role','image','detail','ownerUid','createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid && request.resource.data.createdAt == request.time
+        && request.resource.data.category in ['Crops','Equipment','Livestock','Capital','Inputs']
+        && request.resource.data.role in ['Farmer','Buyer','Seller','Investor']
+        && request.resource.data.kind in ['Selling','Buying','For rent','Looking for','Funding']
+        && request.resource.data.price is number && request.resource.data.price > 0 && request.resource.data.price < 10000000000
+        && bounded(request.resource.data.title,65) && bounded(request.resource.data.person,60)
+        && bounded(request.resource.data.place,48) && bounded(request.resource.data.quantity,32)
+        && request.resource.data.unit in ['kg','day','loan','sack','piece','head','jar','bundle','lot']
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 300
+        && (request.resource.data.image == '' || request.resource.data.image.matches('assets/[a-zA-Z0-9_-]{1,40}[.]webp'));
+      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+        && request.resource.data.closed is bool;
+    }
+    match /farmbookThreads/{id} {
+      // The buyer can look up the deterministic thread before its first creation.
+      allow get: if signedIn() && (id.matches('post-[A-Za-z0-9-]+~' + request.auth.uid) || member(resource.data));
+      allow list: if member(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['listingId','title','ownerUid','ownerName','buyerUid','buyerName','members','updatedAt'])
+        && request.resource.data.buyerUid == request.auth.uid && request.resource.data.ownerUid != request.auth.uid
+        && request.resource.data.listingId.matches('post-[A-Za-z0-9-]{1,70}')
+        && id == request.resource.data.listingId + '~' + request.auth.uid
+        && request.resource.data.members == [request.resource.data.ownerUid, request.auth.uid]
+        && request.resource.data.ownerUid == listing(request.resource.data.listingId).ownerUid
+        && request.resource.data.ownerName == listing(request.resource.data.listingId).person
+        && listing(request.resource.data.listingId).get('closed', false) == false
+        && request.resource.data.title == listing(request.resource.data.listingId).title
+        && bounded(request.resource.data.buyerName,60) && request.resource.data.updatedAt == request.time;
+      allow update: if member(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      match /messages/{messageId} {
+        allow read: if member(thread(id));
+        allow create: if member(thread(id)) && request.resource.data.keys().hasOnly(['senderUid','text','sentAt'])
+          && request.resource.data.senderUid == request.auth.uid && bounded(request.resource.data.text,1000)
+          && request.resource.data.sentAt == request.time;
+      }
+    }
+  }
+}
