@@ -8,6 +8,8 @@ const outputPath = fileURLToPath(new URL('../farmbook/trade-snapshot.js', import
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
 const deepSeek = 'https://api.deepseek.com';
 const ollama = 'http://127.0.0.1:11434';
+const flashModel = 'deepseek-flash';
+const isV41Flash = name => typeof name === 'string' && /^deepseek[- ]v4\.1[- ]flash(?:[- ]\d{4,8})?$/i.test(name);
 const outputTokens = 2048;
 class GuideError extends Error {}
 
@@ -84,15 +86,48 @@ async function request(fetcher, url, config, timeout) {
   catch { throw new GuideError('Provider returned an unreadable response. The existing guide is preserved.'); }
 }
 
-async function deepSeekResponse(messages, key, fetcher) {
+// Published V4.1 Flash peak, cache-miss rates per million tokens (2026-12-03).
+// Count each UTF-8 byte as one input token and reserve extra for chat framing.
+function costCeiling(messages) {
+  const input = Buffer.byteLength(JSON.stringify(messages)) + 256;
+  return {USD:(input * 0.30 + outputTokens * 1.20) / 1e6, CNY:(input * 2 + outputTokens * 8) / 1e6};
+}
+
+async function deepSeekResponse(messages, key, fetcher, maxCostUsd, onUsage) {
   const headers = {Authorization:'Bearer ' + key, 'Content-Type':'application/json'};
+  const prepaid = maxCostUsd !== undefined;
+  const cost = costCeiling(messages);
+  if (prepaid && !(maxCostUsd >= cost.USD && maxCostUsd <= 0.01)) {
+    throw new GuideError('The prepaid allowance must cover the estimated request and cannot exceed US$0.01.');
+  }
   const balance = await request(fetcher, deepSeek + '/user/balance', {headers}, 15000);
-  if (!canUseGrant(balance)) {
+  if (prepaid) {
+    const funded = balance?.is_available === true && Array.isArray(balance.balance_infos) &&
+      balance.balance_infos.some(row => row && Object.hasOwn(cost,row.currency) &&
+        typeof row.total_balance === 'string' && /^\d+(?:\.\d+)?$/.test(row.total_balance) &&
+        Number(row.total_balance) >= cost[row.currency]);
+    if (!funded) throw new GuideError('Insufficient available credit for the capped request.');
+    const models = await request(fetcher, deepSeek + '/models', {headers}, 15000);
+    if (!Array.isArray(models?.data) || !models.data.some(m => m?.id === flashModel && isV41Flash(m.name))) {
+      throw new GuideError('DeepSeek did not confirm V4.1 Flash for this account.');
+    }
+  } else if (!canUseGrant(balance)) {
     throw new GuideError('Free-only check could not confirm sufficient grant-only credit. No completion was requested.');
   }
-  const body = {model:'deepseek-flash', messages, max_tokens:outputTokens, thinking:{type:'disabled'},
+  const body = {model:flashModel, messages, max_tokens:outputTokens, thinking:{type:'disabled'},
     response_format:{type:'json_object'}, tool_choice:'none', stream:false};
   const result = await request(fetcher, deepSeek + '/chat/completions', {method:'POST', headers, body:JSON.stringify(body)}, 90000);
+  if (prepaid) {
+    if (result?.model !== flashModel && !isV41Flash(result?.model)) {
+      throw new GuideError('The completion did not identify the expected Flash model. Verify usage before retrying.');
+    }
+    const receipt = {model:result.model};
+    for (const field of ['prompt_tokens','completion_tokens','prompt_cache_hit_tokens','prompt_cache_miss_tokens']) {
+      const count = result.usage?.[field];
+      if (Number.isSafeInteger(count) && count >= 0) receipt[field] = count;
+    }
+    onUsage?.(receipt);
+  }
   const choice = result?.choices?.[0];
   if (choice?.finish_reason !== 'stop') throw new GuideError('DeepSeek returned an incomplete ranking.');
   return choice.message?.content;
@@ -153,13 +188,16 @@ async function save(snapshot, file) {
   return true;
 }
 
-export async function generate({provider, model, fetcher = fetch, keyLoader = readKey, output = outputPath}) {
+export async function generate({provider, model, maxCostUsd, onUsage, fetcher = fetch, keyLoader = readKey, output = outputPath}) {
   if (!['deepseek', 'ollama'].includes(provider)) throw new GuideError('Choose --provider deepseek or --provider ollama --model NAME.');
+  if (maxCostUsd !== undefined && (provider !== 'deepseek' || !Number.isFinite(maxCostUsd))) {
+    throw new GuideError('--max-cost-usd requires a numeric allowance and --provider deepseek.');
+  }
   let rankings;
   if (provider === 'deepseek') {
     const messages = hostedPrompt();
     if (Buffer.byteLength(JSON.stringify(messages)) > 24576) throw new GuideError('The guide exceeds the single-request budget.');
-    const raw = await deepSeekResponse(messages, await keyLoader(), fetcher);
+    const raw = await deepSeekResponse(messages, await keyLoader(), fetcher, maxCostUsd, onUsage);
     try { rankings = JSON.parse(raw); }
     catch { throw new GuideError('The model response was invalid. The existing guide is preserved.'); }
   } else {
@@ -174,8 +212,9 @@ export async function generate({provider, model, fetcher = fetch, keyLoader = re
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const {values} = parseArgs({options:{provider:{type:'string'}, model:{type:'string'}}});
-    const changed = await generate(values);
+    const {values} = parseArgs({options:{provider:{type:'string'}, model:{type:'string'}, 'max-cost-usd':{type:'string'}}});
+    const maxCostUsd = values['max-cost-usd'] === undefined ? undefined : Number(values['max-cost-usd']);
+    const changed = await generate({...values,maxCostUsd,onUsage:receipt=>console.log('DeepSeek usage',JSON.stringify(receipt))});
     console.log(changed ? 'Saved validated trade guide.' : 'Validated trade guide already matches.');
   } catch (error) {
     console.error(error instanceof GuideError ? error.message : 'Could not generate trade guide. Check the command and local files.');

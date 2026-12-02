@@ -51,7 +51,7 @@ node scripts/generate-trade-guide.mjs --provider ollama --model deepseek-r1:8b
 node --test scripts/trade-guide.test.cjs scripts/generate-trade-guide.test.mjs
 ```
 
-For the hosted DeepSeek API, a maintainer can set a private `DEEPSEEK_API_KEY` and run `node scripts/generate-trade-guide.mjs --provider deepseek`. The script checks the grant balance first. It requests a single bounded completion only when the account reports enough grants and zero topped-up credit. A failed check, invalid ranking or network error leaves the existing guide in place. Review the resulting `farmbook/trade-snapshot.js` before packaging or publishing. The APK, browser and GitHub Pages use only the resulting rankings. [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/)
+Farmbook 0.4.1 bundles rankings from **DeepSeek V4.1 Flash**. The hosted maintainer command reads the private `DEEPSEEK_API_KEY` and uses the official `deepseek-flash` model ID. By default, `node scripts/generate-trade-guide.mjs --provider deepseek` requires sufficient grant-only credit. For an explicitly funded refresh, append `--max-cost-usd 0.01`. The generator checks its input and output budget before making one completion request. It validates the entire ranking before replacing `farmbook/trade-snapshot.js`. Generation is a manual release step. The APK, Firebase site and GitHub Pages make no hosted model calls. [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/)
 
 ## Shared Firebase project
 

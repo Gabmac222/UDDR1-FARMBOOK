@@ -103,6 +103,40 @@ function localCompletions(pairs,raw=false) {
   });
 }
 
+test('one capped prepaid request checks the V4.1 model and returns only allowlisted usage metadata',async t => {
+  const output = await fixture(t);
+  const paid = {currency:'USD',total_balance:'0.0045',granted_balance:'0',topped_up_balance:'0.0045'};
+  const raw = {model:'deepseek-v4.1-flash-1017', choices:[{finish_reason:'stop',message:{content:JSON.stringify(rankings)}}],
+    usage:{prompt_tokens:1200,completion_tokens:208,prompt_cache_hit_tokens:0,prompt_cache_miss_tokens:1200,other:'private provider info'}};
+  const {calls,fetcher} = requests([ok({is_available:true,balance_infos:[paid]}),
+    ok({data:[{id:'deepseek-flash',name:'DeepSeek V4.1 Flash'}]}),ok(raw)]);
+  const receipts = [];
+  assert.equal(await generate({provider:'deepseek',maxCostUsd:0.01,fetcher,keyLoader,output,onUsage:r=>receipts.push(r)}),true);
+  assert.deepEqual(calls.map(c=>c.url.split('deepseek.com')[1]),['/user/balance','/models','/chat/completions']);
+  assert.deepEqual(receipts,[{model:raw.model,prompt_tokens:1200,completion_tokens:208,prompt_cache_hit_tokens:0,prompt_cache_miss_tokens:1200}]);
+  assert.ok(guide.validate(require(output)));
+});
+
+test('unaffordable budgets, unsupported models and insufficient prepaid credit preserve the guide',async t => {
+  const output = await fixture(t);
+  const funded = {is_available:true,balance_infos:[{currency:'CNY',total_balance:'0.05'}]};
+  const models = {data:[{id:'deepseek-flash',name:'DeepSeek-V4.1-Flash-1017'}]};
+  const wrongModel = {model:'deepseek-v4-pro', choices:[{finish_reason:'stop',message:{content:JSON.stringify(rankings)}}]};
+  const cases = [
+    [0.011,[]], [0.001,[]], [Number.NaN,[]],
+    [0.01,[ok({is_available:true,balance_infos:[{currency:'USD',total_balance:'0.00001'}]})]],
+    [0.01,[ok(funded),ok({data:[{id:'deepseek-flash',name:'V5 Flash'}]})]],
+    [0.01,[ok(funded),ok(models),ok(wrongModel)]]
+  ];
+  for (const [maxCostUsd,responses] of cases) {
+    const {calls,fetcher} = requests(responses);
+    await assert.rejects(generate({provider:'deepseek',maxCostUsd,fetcher,keyLoader,output}));
+    assert.equal(calls.length,responses.length);
+  }
+  await assert.rejects(generate({provider:'ollama',maxCostUsd:0.01,fetcher:()=>assert.fail(),output}),/--provider deepseek/);
+  assert.equal(await readFile(output,'utf8'),'previous version');
+});
+
 test('local generation checks model weights and separately ranks each situation using vetted question text',async t=>{
   const output=await fixture(t);
   for(const info of [{}, {model_info:{'general.architecture':'test'},remote_model:'test'}]){

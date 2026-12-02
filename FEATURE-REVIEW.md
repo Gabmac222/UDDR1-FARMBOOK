@@ -1,6 +1,6 @@
 # UDDR1-FARMBOOK feature review
 
-Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot build 0.4.0.
+Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot build 0.4.1.
 
 ## What a member can do today
 
@@ -42,3 +42,4 @@ The pitch proposes **20% lower production cost per hectare, 50% more working cap
 - Tested the trade guide offline at 320, 390 and 768 pixels. Two independent Firebase emulator accounts confirmed that opening a suggested reply sends zero messages and pressing Send delivers the edited message once to the listing owner.
 - On an Android 15 emulator, updating from the public 0.2.0 APK retained the guest identity, saved listing, and Buyer role. The 0.3.0 pilot uses the same signing certificate. All 27 packaged web files matched source and Android pilot lint passed. Physical-device field testing remains open.
 - Updating the same pilot from 0.3.0 to 0.4.0 on Android 15 retained the Farmer role and a bookmarked buying request. The installed helper calculated ₱6,000 for that request and opened an editable question in Tawaran. All 29 packaged web files matched source and Android lint reported zero issues.
+- In 0.4.1, one hosted DeepSeek V4.1 Flash request ranked all 15 trading situations. The installed Android 15 update preserved the 0.4.0 bookmark and role and displayed the new question pair offline. A 320px and 390px mobile browser showed the same pair. All 29 bundled Android web files matched source and pilot lint reported zero issues.
