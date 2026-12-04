@@ -134,26 +134,34 @@ function MarketStory({story}:{story:Story}) {
 
 function EndCard(){
   const tall=useVideoConfig().width<1200;
-  const q=tall?392:374;
+  const q=tall?320:374;
   return <AbsoluteFill style={{background:forest,color:cream}}>
-    <Photograph file="hero.webp" box={tall?rect(0,0,1080,572):rect(1032,0,888,1080)} position="68% center" shade="linear-gradient(0deg,#113f3166,#062a221e)"/>
-    <Brand left={tall?77:112} top={tall?635:86} light/>
-    <Arrive delay={1} style={{left:tall?73:102,top:tall?756:294,width:tall?938:868}}>
-      <Interactive.Div name="End card headline" style={{fontSize:tall?103:108,fontWeight:700,lineHeight:1.02,letterSpacing:-6}}>Open</Interactive.Div>
-      <Interactive.Div name="Farmbook wordmark" style={{fontSize:tall?132:133,fontStyle:'italic',fontFamily:'Georgia,serif',color:leaf,letterSpacing:-7,lineHeight:1.08}}>Farmbook.</Interactive.Div>
+    <Photograph file="hero.webp" box={tall?rect(0,0,1080,352):rect(1032,0,888,1080)} position="68% center" shade="linear-gradient(0deg,#113f3166,#062a221e)"/>
+    <Brand left={tall?77:112} top={tall?417:72} light/>
+    <Arrive delay={1} style={{left:tall?73:102,top:tall?540:202,width:tall?938:868}}>
+      <Interactive.Div name="End card headline" style={{fontSize:tall?85:88,fontWeight:700,lineHeight:1.02,letterSpacing:-5}}>Open</Interactive.Div>
+      <Interactive.Div name="Farmbook wordmark" style={{fontSize:tall?115:112,fontStyle:'italic',fontFamily:'Georgia,serif',color:leaf,letterSpacing:-6,lineHeight:1.08}}>Farmbook.</Interactive.Div>
     </Arrive>
-    <Arrive delay={6} style={{left:tall?79:113,top:tall?1040:615,width:tall?908:742,fontSize:tall?43:44,lineHeight:1.26}}>
+    <Arrive delay={4} style={{left:tall?79:113,top:tall?801:463,width:tall?910:735,fontSize:tall?43:39,lineHeight:1.22}}>
       Use the web market or install the Android pilot.
     </Arrive>
-    <Arrive delay={8} style={{left:tall?79:113,top:tall?1745:855,fontSize:tall?43:42,letterSpacing:-1,fontWeight:700,color:leaf}}>
+    <Arrive delay={5} style={{left:tall?79:113,top:tall?1320:602,fontSize:tall?43:39,letterSpacing:-1,fontWeight:700,color:leaf}}>
       uddr1-farmbook.web.app
     </Arrive>
-    <Arrive delay={5} style={{left:tall?83:1230,top:tall?1244:283,width:q+(tall?0:100),background:'#fffdf2',padding:tall?0:48,
+    <Arrive delay={3} style={{left:tall?83:1230,top:tall?952:283,width:q+(tall?0:100),background:'#fffdf2',padding:tall?0:48,
       borderRadius:tall?18:35,overflow:'hidden',color:ink,textAlign:'center',boxShadow:tall?'none':'0 16px 65px #0b291b4d'}}>
       <Img name="QR code to the Farmbook landing and downloads page" src={asset('features/open-farmbook.png')} style={{width:q,height:q,display:'block',imageRendering:'pixelated'}}/>
       {!tall && <div style={{fontSize:33,fontWeight:700,marginTop:19}}>Scan to open</div>}
     </Arrive>
-    {tall && <Arrive delay={8} style={{left:520,top:1382,width:460,fontSize:44,fontWeight:700,lineHeight:1.15}}>Scan for<br/>web or Android.</Arrive>}
+    {tall && <Arrive delay={4} style={{left:463,top:1046,width:535,fontSize:44,fontWeight:700,lineHeight:1.15}}>Scan for<br/>web or Android.</Arrive>}
+    <div style={{position:'absolute',left:tall?79:113,top:tall?1437:704,width:tall?922:820,borderTop:'2px solid #97b29a',paddingTop:tall?25:23}}>
+      <Interactive.Div name="Ownership credit" style={{fontSize:tall?39:34,fontWeight:700,color:leaf,marginBottom:tall?19:13}}>App owners</Interactive.Div>
+      <div style={{fontSize:tall?45:40,lineHeight:1.4,fontWeight:700,letterSpacing:-.7}}>
+        <Interactive.Div name="App owner Sean Macapagal">ENGR. SEAN GABRIEL A. MACAPAGAL</Interactive.Div>
+        <Interactive.Div name="App owner John Misa">MR. JOHN VINCENT A. MISA</Interactive.Div>
+        <Interactive.Div name="App owner Arvin Biasbas">MR. ARVIN LOUISE C. BIASBAS</Interactive.Div>
+      </div>
+    </div>
   </AbsoluteFill>;
 }
 

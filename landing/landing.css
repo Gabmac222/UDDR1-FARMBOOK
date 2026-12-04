@@ -35,3 +35,6 @@ footer{background:white;border-top:1px solid var(--line);padding:26px 0 30px}.fo
 @media(max-width:370px){.hero-inner{padding:27px 15px}.duration{display:none}.actors{grid-template-columns:1fr}.role-image{aspect-ratio:2.4}.hero h1{font-size:2.36rem}.button{padding-inline:11px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}a,button{transition:background-color .15s ease,color .15s ease}}
 @media print{.site-head nav,.head-cta,.film-button{display:none}.wrap{width:100%}.hero,.get,.role-image,.point-icon{print-color-adjust:exact}.get,.actors,.metrics{break-inside:avoid}}
+
+.credits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 36px}.credits ul{display:grid;gap:5px;margin-bottom:0}
+@media(max-width:650px){.credits{grid-template-columns:1fr;width:100%}}

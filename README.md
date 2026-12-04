@@ -12,11 +12,16 @@ Farmbook gives a grower a second offer to compare before selling a harvest. A fa
 | --- | --- |
 | [<img src="qr/farmbook-web.png" width="160" alt="Web app QR code">](https://uddr1-farmbook.web.app/app/) | [<img src="qr/farmbook-android.png" width="160" alt="Android APK QR code">](https://uddr1-farmbook.web.app/download) |
 
+## App owners
+
+1. ENGR. SEAN GABRIEL A. MACAPAGAL
+2. MR. JOHN VINCENT A. MISA
+3. MR. ARVIN LOUISE C. BIASBAS
+
 ## Developed by
 
 - JOHN VINCENT MISA
 - ARVIN LOUISE BIASBAS
-- ROWENA ZARATAN HURLEY
 
 Farmbook is a mobile marketplace for Filipino farmers, buyers, suppliers, and investors. The browser app and Android APK use the same screens. Both can publish listings, compare dated farmgate prices, and negotiate in private conversations.
 
@@ -105,7 +110,7 @@ The APK is written to `android/app/build/outputs/apk/pilot/app-pilot.apk`. Gradl
 
 ## Edit the ad
 
-The Remotion compositions, app captures, narration and music are under `farmbook-ad/`. Run `npm ci` there, then `npm run studio` to preview. Use `npm run render` for the original ad or `npm run render:features` for both HD cuts of **From harvest to pickup**. You can also render each with `render:features:landscape` or `render:features:portrait`. From the workspace root, `node scripts/encode-feature-streams.mjs` uses FFmpeg to create the smaller 720p MP4s that the site serves. The HD masters and English caption track are attached to the [0.5.0 release](https://github.com/Gabmac222/UDDR1-FARMBOOK/releases/tag/v0.5.0).
+The Remotion compositions, app captures, narration and music are under `farmbook-ad/`. Run `npm ci` there, then `npm run studio` to preview. Use `npm run render` for the original ad or `npm run render:features` for both HD cuts of **From harvest to pickup**. You can also render each with `render:features:landscape` or `render:features:portrait`. From the workspace root, `node scripts/encode-feature-streams.mjs` uses FFmpeg to create the smaller 720p MP4s that the site serves. The HD masters and English caption track are attached to the [0.5.0 release](https://github.com/Gabmac222/UDDR1-FARMBOOK/releases/tag/v0.5.1).
 
 ## Build the public site
 

@@ -89,17 +89,21 @@
   function openFeatureFilm(playOnOpen, returnTo) {
     window.FarmbookFilm.open(openDialog,playOnOpen,returnTo);
   }
+  function openAbout(returnTo) {
+    openDialog('About Farmbook', '<div class="fb-credits"><section><h3>App owners</h3><ol><li>ENGR. SEAN GABRIEL A. MACAPAGAL</li><li>MR. JOHN VINCENT A. MISA</li><li>MR. ARVIN LOUISE C. BIASBAS</li></ol></section><section><h3>Developed by</h3><ul><li>JOHN VINCENT MISA</li><li>ARVIN LOUISE BIASBAS</li></ul></section></div>', '', returnTo);
+  }
   function openRoles() {
     const buttons = Object.entries(roleInfo).map(([name, [symbol, description]]) => `<button class="fb-choice" type="button" data-role="${name}" aria-pressed="${api.role() === name}"><span class="fb-tile">${icon(symbol, 27)}</span><span><strong>${name}</strong><small>${description}</small></span><span class="fb-choice-marker">${api.role() === name ? icon('check', 19) : ''}</span></button>`).join('');
     const signedIn = api.session().account?.isAnonymous === false;
     const accounts = signedIn
       ? '<button type="button" class="fb-secondary" data-account="account">My account</button>'
       : '<button type="button" class="fb-primary" data-account="register">Create account</button><button type="button" class="fb-secondary" data-account="signin">Sign in</button>';
-    const el = openDialog('Choose your role', `<p class="fb-dialog-lead">Ano ang gusto mong gawin sa Farmbook?</p><div class="fb-role-options">${buttons}</div><div class="fb-account-links">${accounts}</div><button class="fb-settings-link" type="button" data-role-film>Watch the Farmbook tour</button> <button class="fb-settings-link" type="button" data-mine>My listings</button> <button class="fb-settings-link" type="button" data-settings>Profile &amp; market connection · ${escape(api.stateLabel())}</button>`);
+    const el = openDialog('Choose your role', `<p class="fb-dialog-lead">Ano ang gusto mong gawin sa Farmbook?</p><div class="fb-role-options">${buttons}</div><div class="fb-account-links">${accounts}</div><button class="fb-settings-link" type="button" data-role-film>Watch the Farmbook tour</button> <button class="fb-settings-link" type="button" data-mine>My listings</button> <button class="fb-settings-link" type="button" data-settings>Profile &amp; market connection · ${escape(api.stateLabel())}</button> <button class="fb-settings-link" type="button" data-about-farmbook>About Farmbook</button>`);
     el.querySelectorAll('[data-account]').forEach(button => button.onclick = () => {
       el.close();
       api.openAccount(button.dataset.account);
     });
+    el.querySelector('[data-about-farmbook]').onclick = () => openAbout(openRoles);
     el.querySelector('[data-role-film]').onclick = () => openFeatureFilm(true,openRoles);
     el.querySelector('[data-settings]').onclick = openSettings;
     el.querySelector('[data-mine]').onclick = () => { el.close(); api.myListings(); };
@@ -543,5 +547,5 @@
     openDialog(a.title, `<div class="fb-advisory-detail"><div class="fb-agency">${icon('shield',17)} Official source · ${a.agency}</div><small class="fb-source-date">${a.date}</small><p>${a.body}</p><a class="fb-primary" target="_blank" rel="noopener noreferrer" href="${a.url}">${a.linkText}<span class="fb-sr"> (opens in a new tab)</span></a></div>`);
   }
 
-  window.Flows = {init:options => { api = options; }, openRoles, openSettings, openFeatureFilm, startPost, closeDialog, renderPost, renderChat, openChat, openTradeGuide, renderAdvisory, openAdvisory};
+  window.Flows = {init:options => { api = options; }, openRoles, openSettings, openAbout, openFeatureFilm, startPost, closeDialog, renderPost, renderChat, openChat, openTradeGuide, renderAdvisory, openAdvisory};
 })();

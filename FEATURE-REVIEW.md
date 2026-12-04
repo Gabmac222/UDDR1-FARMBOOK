@@ -1,6 +1,6 @@
 # UDDR1-FARMBOOK feature review
 
-Reviewed 4 December 2026 against the Farmbook reverse pitch and Android pilot build 0.5.0.
+Reviewed 4 December 2026 against the Farmbook reverse pitch and Android pilot build 0.5.1.
 
 ## What a member can do today
 

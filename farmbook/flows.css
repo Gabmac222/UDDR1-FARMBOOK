@@ -171,3 +171,5 @@ body.fb-modal-open {overflow:hidden}
 .fb-guide-questions h3 {margin:0;font-size:1.1rem}
 .fb-guide-question {display:flex;align-items:center;justify-content:space-between;gap:.65rem;width:100%;min-height:48px;margin-top:.5rem;padding:.65rem .8rem;border:1px solid #b6cdb7;border-radius:10px;text-align:left;background:#f6f9f3;color:var(--fb-green);font-weight:600;line-height:1.4}
 .fb-guide-question:hover {background:var(--fb-leaf)}
+
+.fb-credits section+section{border-top:1px solid var(--fb-line);padding-top:12px}.fb-credits h3{margin:8px 0;font-size:1rem}.fb-credits ol,.fb-credits ul{padding-left:1.4rem}.fb-credits li{margin:8px 0;line-height:1.45;font-size:.95rem}

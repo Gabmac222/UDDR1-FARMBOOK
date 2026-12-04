@@ -372,10 +372,11 @@
   Flows.init({openAccount,localScope,role:()=>role,setRole,profile,updateProfile,connection,changeConnection,stateLabel,
     isShared,backend,myListings,sharedThreads:()=>sharedThreads,session:()=>session,listings,addListing,go,icon,toast});
   function route(focus) {
-    if (location.hash==="#film") {
+    if (location.hash==="#film" || location.hash==="#about") {
+      const about = location.hash==="#about";
       history.replaceState(null,"","#market");
       show("market",focus);
-      Flows.openFeatureFilm(false);
+      if (about) Flows.openAbout(); else Flows.openFeatureFilm(false);
       return;
     }
     show(location.hash.slice(1),focus);
