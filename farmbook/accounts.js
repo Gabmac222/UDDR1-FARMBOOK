@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const roles = ['Farmer', 'Buyer', 'Seller', 'Investor'];
+  const roles = ['Farmer', 'Transporter', 'Buyer', 'Seller', 'Investor'];
   const headings = {
     signin: 'Sign in to Farmbook', register: 'Create your account', reset: 'Reset your password',
     account: 'Your account', profile: 'Your market profile', connection: 'Market connection'

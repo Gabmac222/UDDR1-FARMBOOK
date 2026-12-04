@@ -35,7 +35,7 @@ On the **Details** step of any post, choose **Add photo** and pick a JPEG, PNG o
 
 **Kanino mo ibebenta?** is a 60-second ad recorded in the working app. Watch a grower post 80 kg of dry palay with a photo, check a dated PSA price, and arrange pickup with a buyer in Tawaran. The player includes portrait and landscape cuts, Filipino captions, English subtitles and a written summary. The APK streams the selected cut on demand. [Watch the app demo](https://uddr1-farmbook.web.app/app/#film)
 
-Choose **Sign in → Register** in the shared market to keep access to your listings and private chats across phones. Enter a display name, municipality, role, email and password, then open the verification link in your email. **Forgot password?** sends a recovery link. A guest who registers keeps the same market identity. Use the role pill at the top to choose Farmer, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
+Choose **Sign in → Register** in the shared market to keep access to your listings and private chats across phones. Enter a display name, municipality, role, email and password, then open the verification link in your email. **Forgot password?** sends a recovery link. A guest who registers keeps the same market identity. Use the role pill at the top to choose Farmer, Transporter, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
 
 To try a real exchange, use the APK on one device and a separate browser profile or another phone for the buyer. Choose **Shared Farmbook market** on both. Post a crop from the first device, open that listing on the second, and tap **Chat / Tawad**. Replies arrive in the seller’s **Chat** tab. Switching roles on one installation keeps the same account. Registered members can sign back in after clearing storage. A guest must register before clearing storage to retain access to their account.
 
@@ -58,6 +58,8 @@ For a local refresh, install Node.js 22 or later and Poppler (`pdftotext`), then
 Choose **Buyer → Post buying request** and enter “need bigas yung 60 per kilo.” Tap **Fill in request**. Farmbook fills in Bigas and ₱60/kg. Add the quantity and pickup municipality, review the request, then publish. Farmers can tap **Find crop buyers** to see it and open **Chat / Tawad**. Sellers can find requests for inputs and machines. Investors can find capital requests or post a funding offer with an amount, term and total interest rate.
 
 Quick fill works on the phone using a bundled Taglish crop dictionary. Connected clients can refresh the dictionary from the [GitHub Pages crop API](https://gabmac222.github.io/UDDR1-FARMBOOK/api/v1/crops.json). A public GET returns version 1 and a list of crop names and aliases. The typed request stays on the device during parsing. This feature requires no model account, secret key, or inference budget.
+
+Delivery operators buying crops can choose **Transporter**, browse **Find farm listings**, or post a buying request. Farmers see those requests under **Find crop buyers**. Both parties can agree on pickup in Tawaran.
 
 ### Check a deal before replying
 

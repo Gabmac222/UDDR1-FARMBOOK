@@ -20,19 +20,25 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name','place','role'])
         && bounded(request.resource.data.name,60) && bounded(request.resource.data.place,48)
-        && request.resource.data.role in ['Farmer','Buyer','Seller','Investor'];
+        && request.resource.data.role in ['Farmer','Buyer','Seller','Investor','Transporter'];
     }
 
     match /farmbookListings/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && id.matches('post-[A-Za-z0-9-]{1,70}')
-        && request.resource.data.keys().hasOnly(['title','category','kind','price','unit','quantity','place','person','role','image','detail','ownerUid','createdAt','retail','hasPhoto'])
+        && request.resource.data.keys().hasOnly(['title','category','kind','price','unit','quantity','place','person','role','image','detail','ownerUid','createdAt','retail','hasPhoto','transport'])
         && validRetail(request.resource.data)
+        && (!('transport' in request.resource.data) || (
+          request.resource.data.category != 'Capital'
+          && request.resource.data.transport in ['pickup','delivery','both']
+          && (!('retail' in request.resource.data) || request.resource.data.transport != 'delivery')))
         && (!('hasPhoto' in request.resource.data) || (request.resource.data.hasPhoto == true
           && existsAfter(/databases/$(database)/documents/farmbookListings/$(id)/photos/preview)))
         && request.resource.data.ownerUid == request.auth.uid && request.resource.data.createdAt == request.time
         && request.resource.data.category in ['Crops','Equipment','Livestock','Capital','Inputs']
-        && request.resource.data.role in ['Farmer','Buyer','Seller','Investor']
+        && request.resource.data.role in ['Farmer','Buyer','Seller','Investor','Transporter']
+        && (request.resource.data.role != 'Transporter' ||
+          (request.resource.data.kind == 'Buying' && request.resource.data.category == 'Crops'))
         && request.resource.data.kind in ['Selling','Buying','For rent','Looking for','Funding']
         && request.resource.data.price is number && request.resource.data.price > 0 && request.resource.data.price < 10000000000
         && bounded(request.resource.data.title,65) && bounded(request.resource.data.person,60)

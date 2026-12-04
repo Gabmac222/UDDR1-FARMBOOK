@@ -2,6 +2,7 @@
 window.FarmbookData = (() => {
   const people = {
     Farmer: {name: "John Misa", place: "Bayambang", short: "John", initials: "JM"},
+    Transporter: {name: "Bayan Hauling", place: "Bayambang", short: "Bayan", initials: "BH"},
     Buyer: {name: "Coco Mart", place: "Quezon City", short: "Coco Mart", initials: "CM"},
     Investor: {name: "Tang Goal", place: "Makati", short: "Tang", initials: "TG"},
     Seller: {name: "Ani Agri Supply", place: "Urdaneta", short: "Ani", initials: "AS"}

@@ -31,7 +31,7 @@ function validProfile(input) {
   const name = typeof input?.name === 'string' ? input.name.trim() : '';
   const place = typeof input?.place === 'string' ? input.place.trim() : '';
   if (!name || name.length > 60 || !place || place.length > 48 ||
-      !['Farmer','Buyer','Seller','Investor'].includes(input?.role)) {
+      !['Farmer','Buyer','Seller','Investor','Transporter'].includes(input?.role)) {
     throw new Error('Enter a name, municipality, and market role.');
   }
   return {name, place, role:input.role};
@@ -155,6 +155,7 @@ async function createSession(config, emulator, callbacks, reportReadError) {
         const previous = existing.data();
         if (previous.ownerUid !== ownerUid || (previous.hasPhoto === true) !== Boolean(photo) ||
             Object.keys(fields).some(key => fields[key] !== previous[key]) ||
+            item.transport !== previous.transport ||
             item.retail?.shop !== previous.retail?.shop || item.retail?.pickup !== previous.retail?.pickup) {
           throw new Error('A different listing already uses this ID.');
         }
@@ -163,6 +164,7 @@ async function createSession(config, emulator, callbacks, reportReadError) {
         }
       } else {
         const data = {...fields, ownerUid, createdAt:serverTimestamp()};
+        if (item.transport) data.transport = item.transport;
         if (item.retail) data.retail = {shop:item.retail.shop, pickup:item.retail.pickup};
         if (photo) {
           data.hasPhoto = true;

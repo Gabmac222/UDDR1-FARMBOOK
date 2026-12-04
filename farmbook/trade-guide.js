@@ -70,7 +70,7 @@
   function scenarioFor(role, item) {
     switch (item?.category) {
       case 'Crops':
-        if (item.kind === 'Selling') return role === 'Buyer' ? 'crop_buyer' : 'crop_offer';
+        if (item.kind === 'Selling') return ['Buyer','Transporter'].includes(role) ? 'crop_buyer' : 'crop_offer';
         if (item.kind === 'Buying') return role === 'Farmer' ? 'crop_grower' : 'crop_request';
         break;
       case 'Equipment':

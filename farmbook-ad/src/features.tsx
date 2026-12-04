@@ -60,11 +60,11 @@ type Story={screen:Stage; audience:string; first:string; second:string; short:st
 const post:Story={screen:'post',audience:'Farmer',first:'I-post',second:'ang ani.',short:'I-post ang ani.',
   context:'John adds a photo, names his price and publishes his harvest.',
   fact:'₱24/kg',note:'80 kg of dry palay · Bayambang',field:'#f8f2df',accent:'#d8bc75',image:'demo/palay.webp'};
-const price:Story={screen:'price',audience:'Farmer + buyer',first:'Tingnan',second:'ang presyo.',short:'Tingnan ang presyo.',
+const price:Story={screen:'price',audience:'Farmer + transporter',first:'Tingnan',second:'ang presyo.',short:'Tingnan ang presyo.',
   context:'The sample offer is 72 centavos below the matching farmgate average.',
   fact:'₱24.72/kg',note:'PSA · Pangasinan · October 2026',field:'#e7edcb',accent:'#c0d492',image:'hero.webp'};
-const chat:Story={screen:'chat',audience:'Buyer + farmer',first:'Usap',second:'sa Tawaran.',short:'Usap sa Tawaran.',
-  context:'Coco Mart asks for pickup. John replies with a time and place.',
+const chat:Story={screen:'chat',audience:'Transporter + farmer',first:'Usap',second:'sa Tawaran.',short:'Usap sa Tawaran.',
+  context:'Bayan Hauling wants to buy palay. John confirms when and where to pick it up.',
   fact:'8:00 AM',note:'Proposed pickup · Bayambang',field:pine,accent:'#b2c2a6',dark:true,image:'features/market-hero.webp'};
 const retail:Story={screen:'retail',audience:'Retail Place',first:'Bili',second:'nang tingi.',short:'Bili nang tingi.',
   context:'Buy by the jar. Sellers can offer supplies and investors can discuss farm funding.',
@@ -110,7 +110,7 @@ function Demonstration({s}:{s:Story}){
     </Rise>}
     <Recording id={s.screen} vertical={v}/>
     {v?<div style={{position:'absolute',left:80,right:80,top:1793,fontSize:33,fontWeight:700,textAlign:'center',lineHeight:1.1}}>
-      {s.screen==='price'?'₱24.72/kg · PSA · Pangasinan · Oct 2026':s.screen==='post'?'₱24/kg · 80 kg · Bayambang':s.screen==='chat'?'John Misa + Coco Mart · Demo conversation':'Ube jam · ₱120 per jar'}
+      {s.screen==='price'?'₱24.72/kg · PSA · Pangasinan · Oct 2026':s.screen==='post'?'₱24/kg · 80 kg · Bayambang':s.screen==='chat'?'John Misa + Bayan Hauling · Demo conversation':'Ube jam · ₱120 per jar'}
     </div>:<Rise at={5} style={{left:107,top:823,width:762,borderTop:'2px solid '+(s.dark?'#9eb5a6':'#9da587'),paddingTop:20}}>
       <Interactive.Div name="Key number" style={{fontSize:83,fontWeight:700,lineHeight:1.02,color:em,letterSpacing:-4.5}}>{s.fact}</Interactive.Div>
       <Interactive.Div name="Number context" style={{fontSize:31,lineHeight:1.25,marginTop:9}}>{s.note}</Interactive.Div>
@@ -162,11 +162,11 @@ export function FarmbookFeatures(){
       <Sequence name="80 kg of dry palay" {...scene('opening')}><Opening/></Sequence>
       <Sequence name="Farmer creates a photo listing" {...scene('post')}><Demonstration s={post}/></Sequence>
       <Sequence name="Compare the official farmgate price" {...scene('price')}><Demonstration s={price}/></Sequence>
-      <Sequence name="Two market members arrange pickup" {...scene('chat')}><Demonstration s={chat}/></Sequence>
+      <Sequence name="Transporter and farmer arrange pickup" {...scene('chat')}><Demonstration s={chat}/></Sequence>
       <Sequence name="Browse Retail Place" {...scene('retail')}><Demonstration s={retail}/></Sequence>
       <Sequence name="Scan to open Farmbook" {...scene('end')}><EndCard/></Sequence>
     </Track>
-    <Track name="Narration"><Audio name="Demo narration" src={asset('features/voice.m4a')}/></Track>
-    <Track name="Music"><Audio name="Farmbook plucked-string score" src={asset('features/music.m4a')}/></Track>
+    <Track name="Narration"><Audio name="Demo narration" src={asset('features/voice.m4a')} volume={1.2}/></Track>
+    <Track name="Music"><Audio name="Farmbook plucked-string score" src={asset('features/music.m4a')} volume={0.15}/></Track>
   </AbsoluteFill>;
 }

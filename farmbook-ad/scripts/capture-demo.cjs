@@ -127,7 +127,7 @@ async function main(){
   await mkdir(out,{recursive:true});
   const browser=await chromium.launch();
   try {
-    const [farmer,buyer]=await Promise.all([actor(browser,'Farmer','John Misa','Bayambang'),actor(browser,'Buyer','Coco Mart','Quezon City')]);
+    const [farmer,buyer]=await Promise.all([actor(browser,'Farmer','John Misa','Bayambang'),actor(browser,'Transporter','Bayan Hauling','Bayambang')]);
     await farmer.locator('[data-act="role-post"]').click();
     const f=farmer.locator('#fb-post-form');
     const title=f.locator('[name="title"]'), price=f.locator('[name="price"]'), qty=f.locator('[name="qty"]');
@@ -169,15 +169,17 @@ async function main(){
     });
     await buyer.locator('#market-dialog [data-close]').click();
     await frameElement(card,80);
+    await buyer.locator('#role-pill').click();
     await farmer.locator('#navigation a[href="#chat"]').click();
     await record(buyer,'chat',14,async at=>{
-      await at(1);await tap(card.locator('[data-chat]'));
+      await at(1);await tap(buyer.locator('[data-role="Transporter"]'));
+      await frameElement(card,80);
+      await at(2.5);await tap(card.locator('[data-chat]'));
       await buyer.locator('.fb-chat-dialog[open]').waitFor();
-      await at(3);await tap(buyer.locator('[data-reply="2"]'));
       const field=buyer.locator('.fb-send input');
       await at(4.8);await enter(field,'Bukas po, puwede?',55);
       await tap(buyer.locator('.fb-send button'));
-      const thread=farmer.locator('[data-live-thread]').filter({hasText:'Coco Mart'}).first();
+      const thread=farmer.locator('[data-live-thread]').filter({hasText:'Bayan Hauling'}).first();
       await thread.click();
       await farmer.locator('.fb-messages').getByText('Bukas po, puwede?',{exact:true}).waitFor();
       await farmer.locator('.fb-send input').fill('Oo, 8 AM sa Bayambang. Kita tayo!');
@@ -190,7 +192,7 @@ async function main(){
     await buyer.evaluate(()=>window.scrollTo(0,0));await wait(150);
     await record(buyer,'retail',9,async at=>{
       await at(.7);await tap(buyer.locator('a[href="#retail"]'));
-      const shelf=buyer.locator('.retail-card').first();
+      const shelf=buyer.locator('.retail-card').filter({has:buyer.getByRole('heading',{name:'Ube jam',exact:true})});
       await shelf.waitFor();await frameElement(shelf,85,true);
       assert.match(await shelf.innerText(),/Ube jam/);
       await at(4.2);await buyer.evaluate(()=>window.scrollTo({top:0,behavior:'smooth'}));await wait(480);

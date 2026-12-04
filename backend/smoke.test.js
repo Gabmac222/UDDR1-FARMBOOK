@@ -87,9 +87,13 @@ test('two members can negotiate a shared listing and keep messages private', asy
   await setDoc(doc(owner.db,retailPath),{...listing,retail:shop});
   assert.deepEqual((await getDoc(doc(buyer.db,retailPath))).data().retail,shop);
   const invalidRetail=doc(owner.db,'farmbookListings','post-'+crypto.randomUUID());
-  for (const bad of [{retail:{shop:'Stall'}},{retail:{...shop,pickup:''}},{role:'Buyer'},{kind:'Buying'},{unit:'loan'}]) {
+  for (const bad of [{retail:{shop:'Stall'}},{retail:{...shop,pickup:''}},{role:'Buyer'},{kind:'Buying'},{unit:'loan'},{transport:'delivery'}]) {
     await assert.rejects(setDoc(invalidRetail,{...listing,retail:shop,...bad}),{code:'permission-denied'});
   }
+  const transportListing = 'farmbookListings/post-' + crypto.randomUUID();
+  await assert.rejects(setDoc(doc(owner.db,transportListing),{...listing,transport:'other'}),{code:'permission-denied'});
+  await setDoc(doc(owner.db,transportListing),{...listing,transport:'both'});
+  assert.equal((await getDoc(doc(buyer.db,transportListing))).data().transport,'both');
   assert.equal((await getDoc(doc(buyer.db,path))).data().title, 'Ube');
   await assert.rejects(getDoc(doc(guest.db,path)), {code:'permission-denied'});
   await assert.rejects(setDoc(doc(other.db,path), {...listing,price:1}), {code:'permission-denied'});
@@ -131,14 +135,18 @@ test('guest upgrade, verification, private profiles and password recovery across
   const {uid} = owner.auth.currentUser;
   const id = 'post-' + crypto.randomUUID();
   const listing = doc(owner.db,'farmbookListings',id);
-  await setDoc(listing,{ownerUid:uid,title:'Need bigas',kind:'Buying',category:'Crops',role:'Buyer',price:60,unit:'kg',quantity:'100 kg',place:'Quezon City',person:'Test buyer',detail:'',image:'',createdAt:serverTimestamp()});
+  const request = {ownerUid:uid,title:'Need bigas',kind:'Buying',category:'Crops',role:'Transporter',price:60,unit:'kg',quantity:'100 kg',place:'Quezon City',person:'Test buyer',detail:'',image:'',createdAt:serverTimestamp()};
+  await setDoc(listing, request);
+  assert.equal((await getDoc(doc(other.db,'farmbookListings',id))).data().role,'Transporter');
+  const invalidListing = doc(owner.db,'farmbookListings','post-'+crypto.randomUUID());
+  await assert.rejects(setDoc(invalidListing,{...request,kind:'Selling'}),{code:'permission-denied'});
   const email = crypto.randomUUID()+'@example.invalid';
   const password = crypto.randomUUID();
   const newPassword = crypto.randomUUID();
   await linkWithCredential(owner.auth.currentUser,EmailAuthProvider.credential(email,password));
   assert.equal(owner.auth.currentUser.uid,uid);
   assert.equal(owner.auth.currentUser.isAnonymous,false);
-  const profile = {name:'Test buyer',place:'Quezon City',role:'Buyer'};
+  const profile = {name:'Test buyer',place:'Quezon City',role:'Transporter'};
   const profilePath = 'farmbookProfiles/'+uid;
   await setDoc(doc(owner.db,profilePath),profile);
   await assert.rejects(getDoc(doc(other.db,profilePath)),{code:'permission-denied'});

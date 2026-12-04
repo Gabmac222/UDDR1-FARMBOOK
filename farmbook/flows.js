@@ -10,6 +10,7 @@
   }[char]));
   const symbols = {
     farmer: '<path d="M3 12h18M7 12l2-6 3 1 3-1 2 6M8 15a4 4 0 0 0 8 0"/>',
+    truck: '<path d="M2 5h13v12H2zm13 4h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
     buyer: '<path d="M4 9h16l-2 11H6L4 9Zm3 0 5-6 5 6M9 13v3m6-3v3"/>',
     seller: '<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10c0 4 4 4 4 0 0 4 5 4 5 0 0 4 5 4 5 0 0 4 4 4 4 0M8 20v-5h5v5"/>',
     investor: '<path d="M3 19V5m0 14h18M6 15l5-5 3 2 6-7m-5 0h5v5"/>',
@@ -32,6 +33,7 @@
   const icon = (name, size = 23) => `<svg width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${symbols[name] || symbols.crop}</svg>`;
   const roleInfo = {
     Farmer: ['farmer', 'Magbenta ng ani o maghanap ng puhunan.'],
+    Transporter: ['truck', 'Bumili ng ani sa magsasaka at ayusin ang pickup.'],
     Buyer: ['buyer', 'Bumili ng ani diretso sa magsasaka.'],
     Investor: ['investor', 'Maghanap ng farm na puwedeng pondohan.'],
     Seller: ['seller', 'Magbenta ng inputs o magpaupa ng makina.']
@@ -176,8 +178,8 @@
     rentOut: {label:'Rent out equipment', hint:'Magpaupa ng makina', symbol:'tractor', kind:'For rent', category:'Equipment', title:'Tractor rental', price:8000, unit:'day', qty:'1 tractor'},
     hogs: {label:'Sell livestock', hint:'Magbenta ng alagang hayop', symbol:'livestock', kind:'Selling', category:'Livestock', title:'Baboy', price:180, unit:'kg', qty:'3 heads'}
   };
-  const intents = {Farmer:['cropSale','retailSale','needInputs','rent','borrow','hogs'], Buyer:['cropBuy','rent'], Investor:['lend','cropBuy'], Seller:['inputs','retailSale','rentOut','cropSale','hogs']};
-  const profiles = window.FarmbookData.people;
+  const intents = {Farmer:['cropSale','retailSale','needInputs','rent','borrow','hogs'], Transporter:['cropBuy'], Buyer:['cropBuy','rent'], Investor:['lend','cropBuy'], Seller:['inputs','retailSale','rentOut','cropSale','hogs']};
+  const {people: profiles} = window.FarmbookData;
   function makeDraft(key) {
     const p = presets[key];
     return {key, title:p.title, price:String(p.price), unit:p.unit, qty:p.qty, detail:p.detail || '', place:key === 'cropBuy' ? '' : api.profile().place, step:2};
@@ -406,7 +408,7 @@
   function counterparty(item) {
     if (api.isShared() || item.person !== profiles[api.role()].name) return {name:item.person, place:item.place};
     const otherRole = item.category === 'Capital' ? (api.role() === 'Investor' ? 'Farmer' : 'Investor') :
-      item.kind === 'Looking for' ? 'Seller' : (api.role() === 'Buyer' ? 'Farmer' : 'Buyer');
+      item.kind === 'Looking for' ? 'Seller' : (['Buyer','Transporter'].includes(api.role()) ? 'Farmer' : 'Buyer');
     return {name:profiles[otherRole].name, place:profiles[otherRole].place};
   }
   function makeThread(item) {
@@ -421,7 +423,7 @@
     const saved = read(chatKey(), null);
     if (Array.isArray(saved)) return saved;
     const all = api.listings().filter(item=>!item.ownerUid);
-    const preferred = {Farmer:'Buying',Buyer:'Selling',Investor:'Looking for',Seller:'Looking for'}[api.role()];
+    const preferred = {Farmer:'Buying',Transporter:'Selling',Buyer:'Selling',Investor:'Looking for',Seller:'Looking for'}[api.role()];
     const candidate = all.find(i => i.person !== profiles[api.role()].name && i.kind === preferred &&
       (api.role() !== 'Investor' || i.category === 'Capital') && (api.role() !== 'Seller' || i.category === 'Equipment')) ||
       all.find(i => i.person !== profiles[api.role()].name);
