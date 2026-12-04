@@ -159,3 +159,27 @@ main{padding-top:14px}.hero{min-height:208px;padding:22px 20px;align-items:start
 .retail-pickup span svg{align-self:center}
 @media(min-width:960px){.retail-feed #cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.market-spaces{width:100%}.market-spaces a{flex:1}.hero.retail-hero{min-height:120px;padding-block:20px}.retail-feed{margin-top:18px}}
+
+.listing-photo .view-photo {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #acb9a6;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--green);
+  font-weight: 700;
+}
+.photo-viewer img {
+  display: block;
+  width: 100%;
+  max-height: 58dvh;
+  object-fit: contain;
+  border-radius: 9px;
+  background: #f3f5ef;
+}

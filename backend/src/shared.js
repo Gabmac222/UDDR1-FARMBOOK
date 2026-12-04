@@ -5,12 +5,27 @@ import {
   sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signOut
 } from 'firebase/auth';
 import {
-  collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, limit, onSnapshot,
+  Bytes, collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, limit, onSnapshot,
   orderBy, query, runTransaction, serverTimestamp, where
 } from 'firebase/firestore';
 
 const toMillis = value => value?.toMillis() || 0;
 const row = snapshot => ({ ...snapshot.data({serverTimestamps: 'estimate'}), id: snapshot.id });
+const jpegPrefix = 'data:image/jpeg;base64,';
+const photoLimit = 48 * 1024;
+
+function photoBytes(url) {
+  if (url === undefined || url === null || url === '') return null;
+  const invalid = () => new Error('Choose a JPEG preview of 48 KiB or less.');
+  if (typeof url !== 'string' || !url.startsWith(jpegPrefix + '/9j/') ||
+      url.length > jpegPrefix.length + 4 * Math.ceil(photoLimit / 3)) throw invalid();
+  const encoded = url.slice(jpegPrefix.length);
+  if (encoded.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw invalid();
+  const bytes = Bytes.fromBase64String(encoded);
+  const raw = bytes.toUint8Array();
+  if (raw.length < 5 || raw.length > photoLimit || raw[raw.length-2] !== 255 || raw[raw.length-1] !== 217) throw invalid();
+  return bytes;
+}
 
 function validProfile(input) {
   const name = typeof input?.name === 'string' ? input.name.trim() : '';
@@ -127,24 +142,45 @@ async function createSession(config, emulator, callbacks, reportReadError) {
     callbacks.onThreads?.(list.sort((a,b) => b.updatedAt - a.updatedAt));
   }, reportReadError);
 
-  async function createListing(item) {
+  async function createListing(item, photoDataUrl) {
+    const ownerUid = user().uid;
+    const photo = photoBytes(photoDataUrl);
+    if (!/^post-[A-Za-z0-9-]{1,70}$/.test(item.id)) throw new Error('Invalid listing ID.');
     const ref = doc(listings, item.id);
+    const preview = doc(ref, 'photos', 'preview');
     const fields = Object.fromEntries(['title','category','kind','price','unit','quantity','place','person','role','image','detail'].map(key => [key, item[key] ?? '']));
     return runTransaction(db, async tx => {
       const existing = await tx.get(ref);
       if (existing.exists()) {
         const previous = existing.data();
-        if (previous.ownerUid !== uid() || Object.keys(fields).some(key => fields[key] !== previous[key]) ||
+        if (previous.ownerUid !== ownerUid || (previous.hasPhoto === true) !== Boolean(photo) ||
+            Object.keys(fields).some(key => fields[key] !== previous[key]) ||
             item.retail?.shop !== previous.retail?.shop || item.retail?.pickup !== previous.retail?.pickup) {
           throw new Error('A different listing already uses this ID.');
         }
+        if (photo && !(await tx.get(preview)).data()?.jpeg?.isEqual(photo)) {
+          throw new Error('A different photo already uses this listing ID.');
+        }
       } else {
-        const data = {...fields, ownerUid:uid(), createdAt:serverTimestamp()};
+        const data = {...fields, ownerUid, createdAt:serverTimestamp()};
         if (item.retail) data.retail = {shop:item.retail.shop, pickup:item.retail.pickup};
+        if (photo) {
+          data.hasPhoto = true;
+          tx.set(preview, {jpeg:photo});
+        }
         tx.set(ref, data);
       }
       return ref.id;
     });
+  }
+
+  async function readListingPhoto(id) {
+    user();
+    if (!/^post-[A-Za-z0-9-]{1,70}$/.test(id)) return null;
+    const snapshot = await getDocFromServer(doc(listings, id, 'photos', 'preview'));
+    user();
+    const jpeg = snapshot.data()?.jpeg;
+    return jpeg instanceof Bytes ? jpegPrefix + jpeg.toBase64() : null;
   }
 
   async function setAvailability(item, available) {
@@ -258,7 +294,7 @@ async function createSession(config, emulator, callbacks, reportReadError) {
   }
   return {
     uid, account, register, signIn, logout, sendVerification, refreshVerification, resetPassword, saveProfile,
-    createListing, setAvailability, openThread, watchMessages, sendMessage
+    createListing, readListingPhoto, setAvailability, openThread, watchMessages, sendMessage
   };
 }
 window.createFarmbookSession = createSession;

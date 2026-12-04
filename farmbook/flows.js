@@ -38,6 +38,7 @@
   };
 
   function read(key, fallback) {
+    if (sessionData.has(key)) return sessionData.get(key);
     try {
       const value = localStorage.getItem('farmbook.flows.' + key);
       return value === null ? fallback : JSON.parse(value);
@@ -46,8 +47,14 @@
     }
   }
   function write(key, value) {
-    sessionData.set(key, value);
-    try { localStorage.setItem('farmbook.flows.' + key, JSON.stringify(value)); } catch { /* In-memory support for restricted storage. */ }
+    try {
+      localStorage.setItem('farmbook.flows.' + key, JSON.stringify(value));
+      sessionData.delete(key);
+      return true;
+    } catch {
+      sessionData.set(key, value);
+      return false;
+    }
   }
   function roleStorageKey(type) {
     const scope = api.localScope();
@@ -220,6 +227,64 @@
       <div class="fb-quick-footer"><small>Works on this device. Check the fields below before posting.</small><button class="fb-secondary" type="submit">Fill in request</button></div>
       <p role="status" class="fb-quick-status"></p></form>`;
   }
+  function photoFields(photo) {
+    return `<fieldset class="fb-photo"><legend>Listing photo <span>(optional)</span></legend>
+      <p id="fb-photo-hint">Choose one JPEG, PNG or WebP. We’ll share a small copy with your listing.</p>
+      <img class="fb-photo-preview" alt="Selected listing photo" ${photo ? 'src="' + photo + '"' : 'hidden'}>
+      <div class="fb-photo-controls"><label class="fb-photo-pick"><span data-photo-label>${photo ? 'Replace photo' : 'Add photo'}</span>
+      <input id="fb-photo-file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="fb-photo-hint"></label>
+      <button type="button" class="fb-secondary" data-remove-photo ${photo ? '' : 'hidden'}>Remove photo</button></div>
+      <p class="fb-photo-status" role="status"></p></fieldset>`;
+  }
+
+  function connectPhotoPicker(form, draft, storageKey) {
+    const input = form.querySelector('#fb-photo-file');
+    const label = form.querySelector('[data-photo-label]');
+    const remove = form.querySelector('[data-remove-photo]');
+    const status = form.querySelector('.fb-photo-status');
+    const preview = form.querySelector('.fb-photo-preview');
+    const review = form.querySelector('button[type="submit"]');
+    let generation = 0;
+    function setPhoto(url) {
+      if (url) {
+        draft.photoDataUrl = url;
+        preview.src = url;
+      } else {
+        delete draft.photoDataUrl;
+        preview.removeAttribute('src');
+      }
+      preview.hidden = remove.hidden = !url;
+      label.textContent = url ? 'Replace photo' : 'Add photo';
+      const saved = write(storageKey, draft);
+      status.textContent = saved ? (url ? 'Photo ready.' : 'Photo removed.') :
+        'Device storage is full or unavailable. Keep this page open until you post.';
+    }
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      input.value = '';
+      const attempt = ++generation;
+      const current = () => generation === attempt && form.isConnected && roleStorageKey('draft') === storageKey;
+      review.disabled = true;
+      status.textContent = 'Preparing photo…';
+      try {
+        const url = await window.FarmbookListingPhotos.prepare(file);
+        if (current()) setPhoto(url);
+      } catch (error) {
+        if (current()) status.textContent = (error.message || 'Choose another photo.') +
+          (draft.photoDataUrl ? ' Your previous photo is still selected.' : '');
+      } finally {
+        if (current()) review.disabled = false;
+      }
+    };
+    remove.onclick = () => {
+      generation++;
+      review.disabled = false;
+      setPhoto('');
+      input.focus();
+    };
+  }
+
   function renderPost(container, moveFocus = false) {
     const storageKey = roleStorageKey('draft');
     const draft = read(storageKey, null);
@@ -240,6 +305,7 @@
     const qtyLabel = isRetail ? 'Stock available' : isDemand ? 'Quantity needed' : 'Quantity available';
     const placeLabel = isBuyer ? 'Pickup municipality or city' : 'Municipality or city';
     const detail = draft && fundingDetail(draft);
+    const photo = window.FarmbookListingPhotos.isValid(draft?.photoDataUrl) ? draft.photoDataUrl : '';
     const form = draft && `${isBuyer ? quickFillForm() : ''}<form class="fb-form" id="fb-post-form">
       <label>${isRetail ? 'Retail item' : isBuyer ? 'Crop needed' : 'Item or request'}<input required maxlength="65" name="title" value="${escape(draft.title)}" placeholder="${isRetail ? 'Ube jam' : isBuyer ? 'Bigas' : ''}" autocomplete="off"></label>
       <div class="fb-pair"><label>${priceLabel} (₱)<input name="price" type="number" min="0.01" max="9999999999" step="0.01" inputmode="decimal" required value="${escape(draft.price)}" placeholder="${isBuyer ? '60' : ''}"></label>
@@ -249,10 +315,11 @@
       <label>${placeLabel}<input required maxlength="48" name="place" value="${escape(draft.place)}" placeholder="Quezon City"></label></div>
       ${isRetail ? `<label>Shop or stall name<input required name="shop" maxlength="60" value="${escape(draft.shop)}" placeholder="Name on your stall"></label><label>Public pickup point<input required name="pickup" maxlength="100" value="${escape(draft.pickup)}" placeholder="Market, stall number or landmark"></label>` : ''}
       <label>Additional details <span>(optional)</span><textarea name="detail" rows="2" maxlength="${isFunding ? '220' : '300'}" placeholder="${isCapital ? 'Farm purpose, repayment schedule, or fees' : 'Pickup dates or other details'}">${escape(draft.detail)}</textarea></label>
+      ${photoFields(photo)}
       <div class="fb-actions"><button class="fb-secondary" type="button" data-back>Back</button><button class="fb-primary" type="submit">Review post</button></div></form>`;
     const quantity = isRetail ? Number(draft.qty).toLocaleString('en-PH',{maximumFractionDigits:2})+' '+draft.unit+(Number(draft.qty)!==1 && draft.unit!=='kg' ? 's' : '') :
       isFunding && draft.months ? draft.months + (draft.months === '1' ? ' month' : ' months') : draft?.qty;
-    const review = draft && `<article class="fb-review"><span class="fb-tag">${isRetail ? 'Retail Place' : p.kind}</span><h3>${escape(draft.title)}</h3><span class="fb-muted">${priceLabel}</span><strong class="fb-big-price">${money(draft.price)}<small> / ${escape(draft.unit)}</small></strong>${draft.key === 'borrow' ? '' : `<div class="fb-review-line"><span>${isFunding ? 'Repayment term' : qtyLabel}</span><strong>${escape(quantity)}</strong></div>`}<div class="fb-review-line"><span>${placeLabel}</span><strong>${escape(draft.place)}</strong></div>${isRetail ? `<div class="fb-review-line"><span>Shop or stall</span><strong>${escape(draft.shop)}</strong></div><div class="fb-review-line"><span>Pickup point</span><strong>${escape(draft.pickup)}</strong></div>` : ''}${detail ? `<p>${escape(detail)}</p>` : ''}</article>
+    const review = draft && `<article class="fb-review"><span class="fb-tag">${isRetail ? 'Retail Place' : p.kind}</span><h3>${escape(draft.title)}</h3>${photo ? `<img class="fb-photo-preview" alt="Photo for ${escape(draft.title)}" src="${photo}">` : ''}<span class="fb-muted">${priceLabel}</span><strong class="fb-big-price">${money(draft.price)}<small> / ${escape(draft.unit)}</small></strong>${draft.key === 'borrow' ? '' : `<div class="fb-review-line"><span>${isFunding ? 'Repayment term' : qtyLabel}</span><strong>${escape(quantity)}</strong></div>`}<div class="fb-review-line"><span>${placeLabel}</span><strong>${escape(draft.place)}</strong></div>${isRetail ? `<div class="fb-review-line"><span>Shop or stall</span><strong>${escape(draft.shop)}</strong></div><div class="fb-review-line"><span>Pickup point</span><strong>${escape(draft.pickup)}</strong></div>` : ''}${detail ? `<p>${escape(detail)}</p>` : ''}</article>
       <div class="fb-actions"><button type="button" class="fb-secondary" data-back>${icon('edit',17)} Edit</button><button type="button" class="fb-primary" data-publish>${isRetail ? 'Post to Retail Place' : 'Post to market'}</button></div>`;
     container.innerHTML = `<section class="fb-screen"><header class="fb-page-head"><h1>Post to the market</h1><p>Benta o hanap? Let the community know.</p></header><div class="fb-panel fb-composer"><ol class="fb-steps" aria-label="Post progress">${['Choose','Details','Review'].map((s,i) => `<li class="${i+1 <= step ? 'fb-step-on' : ''}" ${i+1 === step ? 'aria-current="step"' : ''}><span>${i+1 < step ? icon('check',15) : i+1}</span>${s}</li>`).join('')}</ol><h2 tabindex="-1">${['What would you like to post?','Add your listing details','Ready to post?'][step-1]}</h2>${step === 3 ? `<p class="fb-publish-as">Posting as <b>${escape(api.profile().name)}</b> · ${escape(api.stateLabel())}</p>` : ''}${step === 1 ? `<div class="fb-choices">${choices}</div>` : step === 2 ? form : review}</div></section>`;
     const redraw = next => { write(storageKey, next); renderPost(container, true); };
@@ -261,6 +328,7 @@
     if (back) back.onclick = () => redraw(step === 2 ? {...draft, step:1} : {...draft, step:2});
     const formEl = container.querySelector('#fb-post-form');
     if (formEl) {
+      connectPhotoPicker(formEl, draft, storageKey);
       if (isRetail) {
         const unit = formEl.elements.unit, stock = formEl.elements.qty;
         const setStockStep = () => {
@@ -297,6 +365,7 @@
       });
       formEl.onsubmit = event => {
         event.preventDefault();
+        if (formEl.querySelector('button[type="submit"]').disabled) return;
         for (const field of formEl.querySelectorAll('input[required]')) {
           if (!field.value.trim()) { field.setCustomValidity('Please fill in this field.'); field.reportValidity(); return; }
         }
@@ -306,18 +375,21 @@
     }
     const publish = container.querySelector('[data-publish]');
     if (publish) publish.onclick = async () => {
-      publish.disabled = true;
-      const picture = api.listings().find(item => item.title.toLowerCase() === draft.title.toLowerCase())?.image || '';
+      if (publish.disabled) return;
+      publish.disabled = back.disabled = true;
+      const picture = window.FarmbookData.listings.find(item => item.title.toLowerCase() === draft.title.toLowerCase())?.image || '';
       draft.id ||= 'post-' + (crypto.randomUUID?.() || Date.now());
       write(storageKey, draft);
       const item = {id:draft.id, role:api.role(), kind:p.kind, category:p.category, title:draft.title, price:Number(draft.price), unit:draft.unit, quantity, person:api.profile().name, place:draft.place, image:picture, detail};
       if (isRetail) item.retail = {shop:draft.shop, pickup:draft.pickup};
       publish.textContent='Posting…';
       try {
-        await api.addListing(item);
-      } catch {
-        publish.disabled=false; publish.textContent='Try posting again';
-        api.toast('Your draft is saved. Check your market connection and retry.');
+        await api.addListing(item, photo || undefined);
+      } catch (error) {
+        publish.disabled=back.disabled=false; publish.textContent='Try posting again';
+        api.toast(error?.code === 'storage-full' && photo
+          ? 'Device storage is full. Tap Edit to remove or replace the photo, then post again.'
+          : 'Your draft is ready to retry. Check your market connection.');
         return;
       }
       write(storageKey, null);

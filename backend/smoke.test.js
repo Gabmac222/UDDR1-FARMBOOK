@@ -6,7 +6,7 @@ import {
   signInWithEmailAndPassword, sendEmailVerification, applyActionCode, reload, signOut,
   sendPasswordResetEmail, verifyPasswordResetCode, confirmPasswordReset
 } from 'firebase/auth';
-import { getFirestore, setLogLevel, connectFirestoreEmulator, setDoc, updateDoc, getDoc, getDocs, query, collection, doc, serverTimestamp, where } from 'firebase/firestore';
+import { Bytes, getFirestore, setLogLevel, connectFirestoreEmulator, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, collection, doc, serverTimestamp, where, writeBatch } from 'firebase/firestore';
 
 setLogLevel('silent');
 
@@ -28,6 +28,59 @@ test('two members can negotiate a shared listing and keep messages private', asy
   const path = 'farmbookListings/' + id;
   const listing = {title:'Ube', category:'Crops', kind:'Selling', price:50, unit:'kg', quantity:'2 kg', place:'Bayambang', person:'Test grower', role:'Farmer', image:'', detail:'', ownerUid:owner.uid, createdAt:serverTimestamp()};
   await setDoc(doc(owner.db,path),listing);
+  await t.test('one bounded JPEG is published atomically, readable by members, and immutable', async () => {
+    const denied = {code:'permission-denied'};
+    const newPath = () => 'farmbookListings/post-' + crypto.randomUUID();
+    const previewPath = root => root + '/photos/preview';
+    const buffer = new Uint8Array(48 * 1024);
+    buffer.set([255,216,255,224]);
+    buffer.set([255,217],buffer.length-2);
+    const jpeg = Bytes.fromUint8Array(buffer);
+    function publish(db, root, metadata, photo) {
+      const batch = writeBatch(db);
+      batch.set(doc(db,root), metadata);
+      batch.set(doc(db,previewPath(root)), photo);
+      return batch.commit();
+    }
+    const metadata = {...listing,hasPhoto:true};
+    const withPhoto = newPath();
+    await publish(owner.db,withPhoto,metadata,{jpeg});
+    assert.equal((await getDoc(doc(buyer.db,previewPath(withPhoto)))).data().jpeg.isEqual(jpeg),true);
+    const feedItem = (await getDoc(doc(buyer.db,withPhoto))).data();
+    assert.equal(feedItem.hasPhoto,true);
+    assert.equal('jpeg' in feedItem,false);
+    await updateDoc(doc(owner.db,withPhoto),{closed:true});
+    assert.equal((await getDoc(doc(buyer.db,previewPath(path)))).exists(),false);
+    await assert.rejects(getDoc(doc(guest.db,previewPath(withPhoto))),denied);
+    await assert.rejects(getDocs(collection(buyer.db,withPhoto,'photos')),denied);
+    for (const db of [owner.db,other.db]) {
+      await assert.rejects(updateDoc(doc(db,previewPath(withPhoto)),{jpeg:Bytes.fromUint8Array(buffer.slice(0,20))}),denied);
+      await assert.rejects(deleteDoc(doc(db,previewPath(withPhoto))),denied);
+    }
+    await assert.rejects(setDoc(doc(owner.db,withPhoto,'photos','original'),{jpeg}),denied);
+    await assert.rejects(updateDoc(doc(owner.db,path),{hasPhoto:true}),denied);
+    await assert.rejects(setDoc(doc(owner.db,previewPath(path)),{jpeg}),denied);
+    await assert.rejects(setDoc(doc(owner.db,previewPath(newPath())),{jpeg}),denied);
+    await assert.rejects(setDoc(doc(owner.db,newPath()),metadata),denied);
+    await assert.rejects(setDoc(doc(owner.db,newPath()),{...listing,hasPhoto:false}),denied);
+    const oversize = new Uint8Array(buffer.length+1);
+    oversize.set(buffer);
+    for (const [db, record, photo] of [
+      [other.db, metadata, {jpeg}],
+      [guest.db, metadata, {jpeg}],
+      [owner.db, listing, {jpeg}],
+      [owner.db, metadata, {jpeg, extra:true}],
+      [owner.db, metadata, {jpeg:'invalid'}],
+      [owner.db, metadata, {jpeg:Bytes.fromUint8Array(new Uint8Array(8))}],
+      [owner.db, metadata, {jpeg:Bytes.fromUint8Array(buffer.slice(0,20))}],
+      [owner.db, metadata, {jpeg:Bytes.fromUint8Array(oversize)}],
+    ]) {
+      const rejected = newPath();
+      await assert.rejects(publish(db,rejected,record,photo),denied);
+      assert.equal((await getDoc(doc(buyer.db,rejected))).exists(),false);
+      assert.equal((await getDoc(doc(buyer.db,previewPath(rejected)))).exists(),false);
+    }
+  });
   const retailId='post-'+crypto.randomUUID();
   const retailPath='farmbookListings/'+retailId;
   const shop={shop:'Sample grower stall',pickup:'Market pickup counter'};

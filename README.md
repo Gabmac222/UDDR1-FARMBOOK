@@ -31,6 +31,8 @@ Download **Farmbook.apk** from the latest GitHub release and install it on Andro
 
 In **Market → Retail Place**, look for tingi items by product, stall, or pickup point. The sample Ube jam listing shows ₱120 per jar, 12 jars in stock, and the pickup counter in Quezon City. Use **Chat / Tawad** to arrange a purchase. Farmers and sellers can choose **Post retail item**, enter the stall, pickup point, stock and unit price, then review and publish. [Open Retail Place](https://uddr1-farmbook.web.app/app/#retail)
 
+On the **Details** step of any post, choose **Add photo** and pick a JPEG, PNG or WebP. You can replace or remove it before publishing. Farmbook shares one JPEG per listing, up to 640 pixels on its longest side and 48 KiB. On a market or retail listing, tap **View photo** to download it. In device-only practice, photos stay on that device.
+
 **From harvest to pickup** is the one-minute feature tour for farmers, buyers, sellers and investors. Open it from Market or the role menu. The player includes portrait and landscape cuts, captions and a written tour. The APK streams the selected cut on demand. [Watch in Farmbook](https://uddr1-farmbook.web.app/app/#film)
 
 Choose **Sign in → Register** in the shared market to keep access to your listings and private chats across phones. Enter a display name, municipality, role, email and password, then open the verification link in your email. **Forgot password?** sends a recovery link. A guest who registers keeps the same market identity. Use the role pill at the top to choose Farmer, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
@@ -65,6 +67,12 @@ Farmbook 0.4.1 bundles rankings from **DeepSeek V4.1 Flash**. The hosted maintai
 ## Shared Firebase project
 
 The Firebase console display name is **UDDR1-FARMBOOK**. The APK and web client use project ID **farmbook-ph-market-26**. Its Firestore database is in Singapore (`asia-southeast1`). Firebase Authentication provides both guest and email/password sign-in. A private, owner-readable profile holds the registered member’s display name, municipality and role. Listings and conversations identify their owner by Firebase UID. Members can read shared listings. Only the listing owner can change availability, and only the two conversation participants can read or send messages in their thread. The rule source is in `backend/firestore.rules`. The local `farmbook/backend-config.js` contains the Firebase web client configuration used for this build. If moving the project through Git, restore that ignored file from Firebase Console → Project settings → Your apps, assigning the web configuration object to `window.FarmbookFirebaseConfig`.
+
+### Listing photos on the free plan
+
+Shared photos use a Firestore document under the listing at `farmbookListings/{id}/photos/preview`. The app saves the listing and photo together. Browsing the feed loads listing details only. Opening a photo requests its separate document, and the app keeps up to 16 opened photos in memory for reuse.
+
+The project runs with billing disabled. Photos share Firestore’s free allowance with listings, profiles and chats. The free database includes 1 GiB of stored data, 50,000 document reads per day and 20,000 writes per day. Reaching a quota can interrupt the affected operations. Firebase requires its Blaze billing plan for Cloud Storage buckets. [Firestore quotas](https://firebase.google.com/docs/firestore/quotas) · [Cloud Storage billing requirements](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024)
 
 ## Iterate in a browser
 

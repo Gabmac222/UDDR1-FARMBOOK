@@ -31,7 +31,8 @@
     leaf:'<path d="M4 19C0 9 10 3 21 3c0 11-7 20-17 16Zm0 0L15 9"/>',
     cloud:'<path d="M7 17H6a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10.4-.1A4 4 0 1 1 18 17h-1m-7 1-1 3m5-3-1 3"/>',
     trend:'<path d="m3 16 7-7 4 4 7-8m-6 0h6v6"/>',down:'<path d="m5 6 11 11m-8 0h8V9"/>',
-    stock:'<path d="m3.5 7 8.5-4 8.5 4v10L12 21l-8.5-4V7Zm0 0 8.5 4 8.5-4M12 11v10"/>'
+    stock:'<path d="m3.5 7 8.5-4 8.5 4v10L12 21l-8.5-4V7Zm0 0 8.5 4 8.5-4M12 11v10"/>',
+    photo:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.3"/><path d="m4 17 5-5 4 4 3-3 5 5"/>'
   };
   function icon(name,size=20) {
     return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name] || paths.leaf)+'</svg>';
@@ -47,6 +48,7 @@
   if (!Array.isArray(custom)) custom = [];
   if (!Array.isArray(saved)) saved = [];
   const backend = window.FarmbookBackend;
+  const photoCache = new Map(), photoReads = new Map();
   function selectedConnection() {
     try {
       return localStorage.getItem("farmbook.connection") || (backend?.cloudConfigured() ? "cloud" : "device");
@@ -114,7 +116,19 @@
       location.reload();
     } catch { toast("Enable device storage to change markets."); }
   }
-  const listings = () => [...(isShared() ? sharedListings : custom),...seed];
+  // A practice photo shares one storage write with its listing. Keep the bytes out of chats and feed records.
+  const listings = () => [...(isShared() ? sharedListings : custom.map(({localPhoto, ...record}) => record)),...seed];
+  function storePracticeListings(rows, requireStorage) {
+    try {
+      localStorage.setItem("farmbook.listings", JSON.stringify(rows));
+    } catch {
+      if (requireStorage) {
+        throw Object.assign(new Error("This photo does not fit on this device."), {code:"storage-full"});
+      }
+      toast("Storage is unavailable. Changes last for this visit.");
+    }
+    custom = rows;
+  }
   const stateLabel = () => ({local:"This device", connecting:"Connecting…", online:connection==="cloud"?"Shared market":"Local test market", error:"Connection unavailable"})[session.mode] || "Connecting…";
   function refreshNetwork() {
     const feedback=$("#connection-feedback");
@@ -193,13 +207,14 @@
     filters=emptyFilters(); $("#search").value="";
     if (inMarket() && location.hash!=="#welcome") show(view); else go("market");
   }
-  async function addListing(item) {
+  async function addListing(item, photoDataUrl) {
     if (isShared()) {
       if (session.mode !== "online") throw new Error("Connection unavailable. Check the market connection and try again.");
-      await backend.createListing(item);
+      await backend.createListing(item, photoDataUrl);
     } else {
-      custom = [item, ...custom.filter(row=>row.id!==item.id)];
-      save("listings",custom);
+      if (photoDataUrl && !FarmbookListingPhotos.isValid(photoDataUrl)) throw new Error("Choose a new listing photo.");
+      const record = photoDataUrl ? {...item, hasPhoto:true, localPhoto:photoDataUrl} : item;
+      storePracticeListings([record, ...custom.filter(row=>row.id!==item.id)], Boolean(photoDataUrl));
     }
     filters=emptyFilters(); $("#search").value="";
   }
@@ -243,7 +258,7 @@
     const available=Boolean(item.closed);
     try {
       if (item.ownerUid) await backend.setAvailability(item,available);
-      else { item.closed=!available; save("listings",custom); }
+      else storePracticeListings(custom.map(row=>row.id===item.id ? {...row,closed:!available} : row), false);
       if (inMarket()) results();
       toast(available?"Listing is available again":"Listing marked unavailable");
     } catch { btn.disabled=false; toast("Could not update availability. Try again."); }
@@ -282,7 +297,11 @@
     const detailLabel=item.category==="Capital" ? "Funding details" : "Listing details";
     const description=item.detail ? '<details class="listing-details"><summary>'+detailLabel+'</summary><p>'+h(item.detail)+'</p></details>' : '';
     const detail='<div class="listing-tools">'+description+'<button type="button" class="deal-guide-link" aria-haspopup="dialog" data-guide="'+h(item.id)+'">'+icon("chat",15)+' Tulong sa deal</button></div>';
-    const photo=/^assets\/[a-z0-9_-]+\.webp$/i.test(imagePath)?'<img src="'+h(imagePath)+'" loading="lazy" alt="">':'<span class="photo-art">'+icon(categoryIcons[item.category],68)+'</span>';
+    const artwork='<span class="photo-art">'+icon(categoryIcons[item.category],68)+'</span>';
+    const photo=item.hasPhoto === true
+      ? (photoCache.has(item.id) ? '<img src="'+photoCache.get(item.id)+'" alt="">' : '')+
+        '<button type="button" class="view-photo" data-view-photo="'+h(item.id)+'" aria-haspopup="dialog" aria-label="View photo of '+h(item.title)+'">'+icon("photo",18)+' View photo</button>'
+      : /^assets\/[a-z0-9_-]+\.webp$/i.test(imagePath) ? '<img src="'+h(imagePath)+'" loading="lazy" alt="">' : artwork;
     const retailInfo=item.retail ? '<div class="retail-pickup"><strong>'+h(item.retail.shop)+'</strong><span>'+icon("pin",14)+' Pickup · '+h(item.retail.pickup)+'</span></div>' : '';
     const sample=!item.ownerUid && (isShared() || (item.retail && seed.some(row=>row.id===item.id)));
     return '<article class="listing'+(item.retail?' retail-card':'')+'"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.retail ? "Tingi · Retail" : item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(sample?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+(item.kind==="Buying"?'<span class="budget-label">Budget </span>':'')+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div>'+retailInfo+detail+'<div class="item-bottom">'+(item.retail?'<span class="neutral-meta">'+icon("stock",14)+h(item.quantity)+(item.closed?' listed':' in stock')+'</span>':comparison(item))+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
@@ -291,6 +310,47 @@
   function modal(title,body) {
     $("#dialog-content").innerHTML='<div class="dialog-heading"><h2 id="dialog-title">'+title+'</h2><button class="icon-button" data-close aria-label="Close">'+icon("x")+'</button></div>'+body;
     dialog.showModal();
+  }
+  function readPhoto(id) {
+    if (photoCache.has(id)) return Promise.resolve(photoCache.get(id));
+    if (photoReads.has(id)) return photoReads.get(id);
+    const scope=localScope();
+    const source = isShared() ? backend.readListingPhoto(id) : Promise.resolve(custom.find(row=>row.id===id)?.localPhoto);
+    const pending=source.then(data=>{
+      if (scope!==localScope() || !FarmbookListingPhotos.isValid(data)) throw new Error("Photo unavailable");
+      if (photoCache.size >= 16) photoCache.delete(photoCache.keys().next().value);
+      photoCache.set(id,data);
+      return data;
+    }).finally(()=>{ if (photoReads.get(id)===pending) photoReads.delete(id); });
+    photoReads.set(id,pending);
+    return pending;
+  }
+  async function viewPhoto(id) {
+    const item=listings().find(row=>row.id===id && row.hasPhoto===true);
+    if (!item) return;
+    modal("Listing photo",'<p>'+h(item.title)+' · '+h(item.place)+'</p><div class="photo-viewer" role="status">Loading photo…</div>');
+    const viewer=dialog.querySelector(".photo-viewer");
+    try {
+      const data=await readPhoto(id);
+      if (!dialog.open || !viewer.isConnected) return;
+      const img=new Image();
+      img.alt="Listing photo for "+item.title;
+      img.src=data;
+      await img.decode();
+      if (!dialog.open || !viewer.isConnected) return;
+      viewer.replaceChildren(img);
+      const button=Array.from(document.querySelectorAll(".listing-photo .view-photo")).find(btn=>btn.dataset.viewPhoto===id);
+      if (button && !button.parentElement.querySelector("img")) {
+        const thumbnail=img.cloneNode();
+        thumbnail.alt="";
+        button.before(thumbnail);
+      }
+    } catch {
+      if (dialog.open && viewer.isConnected) {
+        photoCache.delete(id);
+        viewer.innerHTML='<p>The photo couldn’t be loaded. Check your connection and try again.</p><button type="button" class="outline" data-view-photo="'+h(id)+'">Try again</button>';
+      }
+    }
   }
   function priceInfo() {
     modal("Farmgate prices",'<p>Compare offers with published prices paid to farmers. Region, quality, and harvest date can affect your local price.</p>'+Object.values(benchmarks).map(b=>'<div class="source-row"><b>'+b.name+' · '+money(b.price)+'/kg</b><span>'+b.area+' · '+b.period+'</span><a href="'+b.source+'" target="_blank" rel="noopener">Read '+b.agency+' report</a></div>').join("")+'<p class="small-print">Bigas is milled rice. The palay benchmark applies to unhusked rice. Benchmarks are dated snapshots.</p>');
@@ -313,6 +373,7 @@
     const btn=e.target.closest("button");
     if (!btn) return;
     if (btn.hasAttribute("data-close")) dialog.close();
+    if (btn.hasAttribute("data-view-photo")) viewPhoto(btn.dataset.viewPhoto);
     if (btn.dataset.availability) toggleAvailability(btn);
     if (btn.dataset.cat) { filters.category=btn.dataset.cat; document.querySelectorAll("[data-cat]").forEach(x=>x.setAttribute("aria-pressed",String(x===btn))); results(); }
     if (btn.hasAttribute("data-save")) {
@@ -391,6 +452,7 @@
   route(false);
   if (backend) backend.start({
     onIdentityChange() {
+      photoCache.clear(); photoReads.clear();
       session={mode:"connecting",uid:"",account:null}; sharedThreads=[]; sharedListings=[];
       saved=[]; personal={}; role="Farmer"; loadedUid=""; filters=emptyFilters();
       if (dialog.open) dialog.close();

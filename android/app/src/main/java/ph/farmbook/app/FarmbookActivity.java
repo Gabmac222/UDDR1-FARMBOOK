@@ -3,6 +3,7 @@ package ph.farmbook.app;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -17,6 +18,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -25,7 +27,10 @@ import androidx.webkit.WebViewAssetLoader;
 public final class FarmbookActivity extends Activity {
     private static final String HOST = WebViewAssetLoader.DEFAULT_DOMAIN;
     private static final String ENTRY = "https://" + HOST + "/assets/index.html";
+    private static final int CHOOSE_LISTING_PHOTO = 1;
+    private static final String[] PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"};
     private WebView web;
+    private ValueCallback<Uri[]> photoCallback;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled")
@@ -81,12 +86,71 @@ public final class FarmbookActivity extends Activity {
                 return true;
             }
         });
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (!isAppPage(view.getUrl()) || photoCallback != null
+                        || params.getMode() != FileChooserParams.MODE_OPEN) {
+                    callback.onReceiveValue(null);
+                    return true;
+                }
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("image/*")
+                        .putExtra(Intent.EXTRA_MIME_TYPES, PHOTO_TYPES);
+                photoCallback = callback;
+                try {
+                    startActivityForResult(pick, CHOOSE_LISTING_PHOTO);
+                } catch (ActivityNotFoundException ex) {
+                    finishPhotoChoice(null);
+                    Toast.makeText(FarmbookActivity.this, "No image picker is available.", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+        });
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::navigateBack);
         }
         if (state == null || web.restoreState(state) == null) web.loadUrl(ENTRY);
+    }
+
+    private static boolean isAppPage(String url) {
+        if (url == null) return false;
+        Uri uri = Uri.parse(url);
+        return "https".equals(uri.getScheme()) && HOST.equals(uri.getAuthority())
+                && "/assets/index.html".equals(uri.getPath());
+    }
+
+    private void finishPhotoChoice(Uri selected) {
+        ValueCallback<Uri[]> callback = photoCallback;
+        photoCallback = null;
+        if (callback != null) callback.onReceiveValue(selected == null ? null : new Uri[]{selected});
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != CHOOSE_LISTING_PHOTO || photoCallback == null) return;
+        Uri selected = data != null ? data.getData() : null;
+        if (resultCode == RESULT_OK && selected != null && isAppPage(web.getUrl())
+                && ContentResolver.SCHEME_CONTENT.equals(selected.getScheme())
+                && (data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0) {
+            try {
+                String mime = getContentResolver().getType(selected);
+                for (String allowed : PHOTO_TYPES) {
+                    if (allowed.equals(mime)) {
+                        finishPhotoChoice(selected);
+                        return;
+                    }
+                }
+            } catch (SecurityException ignored) {
+                // The selected document can become unavailable before the picker returns.
+            }
+            Toast.makeText(this, "Choose a JPEG, PNG or WebP image.", Toast.LENGTH_SHORT).show();
+        }
+        finishPhotoChoice(null);
     }
 
     @Override
@@ -115,6 +179,7 @@ public final class FarmbookActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        finishPhotoChoice(null);
         ((ViewGroup) web.getParent()).removeView(web);
         web.destroy();
         super.onDestroy();

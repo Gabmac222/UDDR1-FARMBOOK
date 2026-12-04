@@ -26,8 +26,10 @@ service cloud.firestore {
     match /farmbookListings/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && id.matches('post-[A-Za-z0-9-]{1,70}')
-        && request.resource.data.keys().hasOnly(['title','category','kind','price','unit','quantity','place','person','role','image','detail','ownerUid','createdAt','retail'])
+        && request.resource.data.keys().hasOnly(['title','category','kind','price','unit','quantity','place','person','role','image','detail','ownerUid','createdAt','retail','hasPhoto'])
         && validRetail(request.resource.data)
+        && (!('hasPhoto' in request.resource.data) || (request.resource.data.hasPhoto == true
+          && existsAfter(/databases/$(database)/documents/farmbookListings/$(id)/photos/preview)))
         && request.resource.data.ownerUid == request.auth.uid && request.resource.data.createdAt == request.time
         && request.resource.data.category in ['Crops','Equipment','Livestock','Capital','Inputs']
         && request.resource.data.role in ['Farmer','Buyer','Seller','Investor']
@@ -41,6 +43,16 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
         && request.resource.data.closed is bool;
+      match /photos/preview {
+        allow get: if signedIn();
+        allow create: if signedIn()
+          && !exists(/databases/$(database)/documents/farmbookListings/$(id))
+          && getAfter(/databases/$(database)/documents/farmbookListings/$(id)).data.ownerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/farmbookListings/$(id)).data.hasPhoto == true
+          && request.resource.data.keys().hasOnly(['jpeg']) && request.resource.data.jpeg is bytes
+          && request.resource.data.jpeg.size() >= 5 && request.resource.data.jpeg.size() <= 49152
+          && request.resource.data.jpeg.toHexString().matches('(?i)ffd8ff.*ffd9');
+      }
     }
     match /farmbookThreads/{id} {
       // The buyer can look up the deterministic thread before its first creation.

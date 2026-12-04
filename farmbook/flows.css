@@ -44,6 +44,18 @@
 .fb-form :is(input,select,textarea),.fb-send input {width:100%;margin-top:.35rem;min-height:46px;padding:.65rem .8rem;font-size:1rem;border-radius:9px;border:1px solid #aebfb2;color:var(--fb-ink);background:white;font-weight:450}
 .fb-form select {appearance:none;padding-right:2rem;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='%23234b34' stroke-width='2'%3E%3Cpath d='m4 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right .7rem center}
 .fb-form textarea {resize:vertical}
+.fb-photo {min-width:0;margin:0;padding:0;border:0}
+.fb-photo legend {padding:0;font-size:.92rem;font-weight:680}
+.fb-photo legend span,.fb-photo p {color:var(--fb-muted);font-weight:450}
+.fb-photo p {margin:.25rem 0 .55rem;font-size:.9rem}
+.fb-photo-controls {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.fb-form .fb-photo-pick {position:relative;display:inline-flex;align-items:center;min-height:45px;padding:.6rem 1.1rem;border:1px solid #9caea0;border-radius:10px;overflow:hidden;cursor:pointer}
+.fb-photo-pick:focus-within {outline:3px solid #146eab;outline-offset:3px}
+.fb-form .fb-photo-pick>span {color:var(--fb-green);font-weight:650}
+.fb-form .fb-photo-pick input {position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.fb-photo-preview {display:block;width:auto;max-width:100%;max-height:11rem;border-radius:9px;margin:.6rem 0;object-fit:contain}
+.fb-photo [hidden] {display:none}
+.fb-photo-status:empty {margin:0}
 .fb-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 .fb-actions {display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-top:.5rem}
 .fb-primary,.fb-secondary {min-height:45px;padding:.6rem 1.1rem;border-radius:10px;font-weight:650!important;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;text-decoration:none;line-height:1.3}
