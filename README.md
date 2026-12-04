@@ -33,7 +33,7 @@ In **Market → Retail Place**, look for tingi items by product, stall, or picku
 
 On the **Details** step of any post, choose **Add photo** and pick a JPEG, PNG or WebP. You can replace or remove it before publishing. Farmbook shares one JPEG per listing, up to 640 pixels on its longest side and 48 KiB. On a market or retail listing, tap **View photo** to download it. In device-only practice, photos stay on that device.
 
-**From harvest to pickup** is the one-minute feature tour for farmers, buyers, sellers and investors. Open it from Market or the role menu. The player includes portrait and landscape cuts, captions and a written tour. The APK streams the selected cut on demand. [Watch in Farmbook](https://uddr1-farmbook.web.app/app/#film)
+**Kanino mo ibebenta?** is a 60-second ad recorded in the working app. Watch a grower post 80 kg of dry palay with a photo, check a dated PSA price, and arrange pickup with a buyer in Tawaran. The player includes portrait and landscape cuts, Filipino captions, English subtitles and a written summary. The APK streams the selected cut on demand. [Watch the app demo](https://uddr1-farmbook.web.app/app/#film)
 
 Choose **Sign in → Register** in the shared market to keep access to your listings and private chats across phones. Enter a display name, municipality, role, email and password, then open the verification link in your email. **Forgot password?** sends a recovery link. A guest who registers keeps the same market identity. Use the role pill at the top to choose Farmer, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
 
@@ -130,7 +130,7 @@ The APK is written to `android/app/build/outputs/apk/pilot/app-pilot.apk`. Gradl
 
 ## Edit the ad
 
-The Remotion compositions, app captures, narration and music are under `farmbook-ad/`. Run `npm ci` there, then `npm run studio` to preview. Use `npm run render` for the original ad or `npm run render:features` for both HD cuts of **From harvest to pickup**. You can also render each with `render:features:landscape` or `render:features:portrait`. From the workspace root, `node scripts/encode-feature-streams.mjs` uses FFmpeg to create the smaller 720p MP4s that the site serves. The HD masters and English caption track are attached to the [0.5.0 release](https://github.com/Gabmac222/UDDR1-FARMBOOK/releases/tag/v0.5.1).
+The Remotion compositions, app captures, narration and music are under `farmbook-ad/`. Run `npm ci` there, then `npm run studio` to preview. Use `npm run render` for the original ad or `npm run render:features` for both HD cuts of **Kanino mo ibebenta?**. You can also render each with `render:features:landscape` or `render:features:portrait`. From the workspace root, `node scripts/encode-feature-streams.mjs` uses FFmpeg to create the smaller 720p MP4s that the site serves. The HD masters, Filipino captions and English subtitles are attached to the [0.7.1 release](https://github.com/Gabmac222/UDDR1-FARMBOOK/releases/tag/v0.7.1).
 
 ## Build the public site
 

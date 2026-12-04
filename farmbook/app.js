@@ -252,7 +252,7 @@
   function sidebar() {
     return '<aside class="side"><section class="panel watch">'+watchContent()+'</section>'+
     '<section class="panel notice"><div class="notice-label">'+icon("shield",17)+' GOVERNMENT ADVISORY</div><h2>El Niño outlook</h2><p>Check the PAGASA outlook before planning your next planting.</p><button data-act="weather">Read advisory '+icon("next",16)+'</button></section>'+
-    '<button type="button" class="panel feature-film-link" data-act="film" aria-haspopup="dialog"><img src="assets/features-portrait.webp" alt="" width="55" height="62" loading="lazy"><span><strong>From harvest to pickup</strong><small>Watch the Farmbook feature tour</small></span><span class="film-play" aria-hidden="true">▶</span></button></aside>';
+    '<button type="button" class="panel feature-film-link" data-act="film" aria-haspopup="dialog"><img src="assets/features-portrait.webp" alt="" width="55" height="62" loading="lazy"><span><strong>Kanino mo ibebenta?</strong><small>Watch the app demo · 1 min</small></span><span class="film-play" aria-hidden="true">▶</span></button></aside>';
   }
   function score(item) {
     const real=Boolean(item.ownerUid || custom.some(x=>x.id===item.id));

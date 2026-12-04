@@ -1,191 +1,172 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Easing, Img, Interactive, Sequence, Track, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Img, Interactive, OffthreadVideo, Sequence, Track,
+  interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import timeline from './feature-timing.json';
 
-const forest = '#113f31';
-const ink = '#15372c';
-const cream = '#fbf6e9';
-const leaf = '#d4ed97';
-const enter = {extrapolateLeft:'clamp', extrapolateRight:'clamp', easing:Easing.bezier(.16,1,.3,1)} as const;
-const lock = {extrapolateLeft:'clamp', extrapolateRight:'clamp'} as const;
-const asset = (file:string) => staticFile(file);
-type Style = React.CSSProperties;
-type Box = {left:number; top:number; width:number; height:number};
-const rect = (left:number,top:number,width:number,height:number):Box => ({left,top,width,height});
+const pine='#103d2c', ink='#153627', ivory='#fbf8ee', citrus='#e4f1a0';
+const clamp={extrapolateLeft:'clamp',extrapolateRight:'clamp'} as const;
+const ease={...clamp,easing:Easing.bezier(.18,.78,.22,1)};
+const slant:React.CSSProperties={fontFamily:'Georgia, serif',fontWeight:400,fontStyle:'italic'};
+const asset=(name:string)=>staticFile(name);
+const usePortrait=()=>useVideoConfig().width<1200;
 
-function Arrive({delay=0,style={},children}:{delay?:number;style?:Style;children:React.ReactNode}) {
-  const frame=useCurrentFrame();
-  return <div style={{position:'absolute',...style,opacity:interpolate(frame,[delay,delay+9],[0,1],enter),
-    translate:`0 ${interpolate(frame,[delay,delay+16],[24,0],enter)}px`}}>{children}</div>;
-}
-
-function Photograph({file,box,position='50% 50%',shade,zoom=true}:{file:string;box:Box;position?:string;shade?:string;zoom?:boolean}) {
+function Rise({at=0,style,children}:{at?:number;style:React.CSSProperties;children:React.ReactNode}){
   const f=useCurrentFrame();
-  const {durationInFrames}=useVideoConfig();
-  return <div style={{position:'absolute',...box,overflow:'hidden'}}>
-    <Img src={asset(file)} name="Farm market photograph" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:position,
-      scale:zoom?interpolate(f,[0,durationInFrames],[1.015,1.065],lock):1}}/>
-    {shade && <div style={{position:'absolute',inset:0,background:shade}}/>}
+  return <div style={{position:'absolute',...style,opacity:interpolate(f,[at,at+8],[0,1],ease),
+    transform:'translateY('+interpolate(f,[at,at+13],[19,0],ease)+'px)'}}>{children}</div>;
+}
+
+function Brand({light=false,x,y}:{light?:boolean;x:number;y:number}){
+  return <div style={{position:'absolute',left:x,top:y,display:'flex',alignItems:'center',gap:14,
+    color:light?ivory:ink,fontSize:45,lineHeight:1,fontWeight:700,letterSpacing:-2.3}}>
+    <Img name="Farmbook symbol" src={asset('mark.svg')} style={{width:59,height:59,borderRadius:16}}/>
+    <span>Farmbook</span>
   </div>;
 }
 
-function Brand({left,top,light=false}:{left:number;top:number;light?:boolean}) {
-  return <div style={{position:'absolute',left,top,display:'flex',alignItems:'center',gap:14,color:light?cream:forest}}>
-    <Img src={asset('mark.svg')} name="Farmbook mark" style={{width:58,height:58,borderRadius:15}}/>
-    <span style={{fontSize:44,fontWeight:700,letterSpacing:-2.4,lineHeight:1}}>Farmbook</span>
+function Photo({file,style,position='50% 50%'}:{file:string;style:React.CSSProperties;position?:string}){
+  const f=useCurrentFrame(),{durationInFrames}=useVideoConfig();
+  return <div style={{position:'absolute',overflow:'hidden',...style}}>
+    <Img name="Farmbook campaign photograph" src={asset(file)} style={{display:'block',width:'100%',height:'100%',
+      objectFit:'cover',objectPosition:position,transform:'scale('+interpolate(f,[0,durationInFrames],[1.015,1.055],clamp)+')'}}/>
   </div>;
 }
 
-function Opening() {
-  const tall=useVideoConfig().width<1200;
-  const subjects=tall?rect(0,0,1080,980):rect(835,0,1085,1080);
-  return <AbsoluteFill style={{background:forest,color:cream}}>
-    <Photograph file="features/market-hero.webp" box={subjects} position={tall?'66% 45%':'66% 52%'}/>
-    {tall ? <div style={{position:'absolute',left:0,top:914,width:1080,bottom:0,background:forest,borderTopRightRadius:112}}/> :
-      <div style={{position:'absolute',inset:'0 auto 0 0',width:910,background:forest,clipPath:'polygon(0 0,100% 0,92% 100%,0 100%)'}}/>}
-    <Brand light left={tall?77:110} top={tall?1000:82}/>
-    <Arrive delay={2} style={{left:tall?76:101,top:tall?1142:330,width:tall?950:786}}>
-      <Interactive.Div name="Campaign headline" style={{fontSize:tall?113:108,letterSpacing:-6.2,fontWeight:700,lineHeight:1.03}}>From harvest</Interactive.Div>
-      <Interactive.Div name="Campaign destination" style={{fontSize:tall?147:133,lineHeight:1.09,fontFamily:'Georgia,serif',fontStyle:'italic',color:leaf,letterSpacing:-7}}>to pickup.</Interactive.Div>
-    </Arrive>
-    <Arrive delay={11} style={{left:tall?82:110,top:tall?1534:730,width:tall?876:620,borderTop:'2px solid #9bb7a3',paddingTop:28,color:cream,fontSize:tall?46:39,lineHeight:1.28}}>
-      A Philippine market for <b>farmers, buyers, sellers</b> and <b>investors.</b>
-    </Arrive>
+function Opening(){
+  const v=usePortrait();
+  return <AbsoluteFill style={{background:pine,color:ivory}}>
+    <Photo file="demo/palay.webp" position="52% 50%" style={v?{left:0,top:0,width:1080,height:910}:{left:920,top:0,right:0,bottom:0}}/>
+    <div style={{position:'absolute',background:pine,...(v?{left:0,right:0,top:832,bottom:0,borderTopRightRadius:106}:{left:0,top:0,bottom:0,width:995,borderTopRightRadius:114})}}/>
+    <Brand x={v?80:105} y={v?905:83} light/>
+    <Rise at={1} style={{left:v?79:103,top:v?1065:254,fontSize:v?198:198,fontWeight:700,lineHeight:.93,letterSpacing:-13}}>
+      <Interactive.Div name="Quantity of the demo harvest">80 kg</Interactive.Div>
+    </Rise>
+    <Rise at={3} style={{left:v?84:109,top:v?1242:431,fontSize:v?115:115,color:citrus,lineHeight:1.1,letterSpacing:-6,...slant}}>
+      <Interactive.Div name="Harvest">ng palay.</Interactive.Div>
+    </Rise>
+    <Rise at={7} style={{left:v?85:109,top:v?1486:693,right:v?75:1040,fontSize:v?76:72,fontWeight:700,letterSpacing:-3.3,lineHeight:1.02}}>
+      <Interactive.Div name="Campaign question">Kanino mo ibebenta?</Interactive.Div>
+    </Rise>
+    <Rise at={8} style={{left:v?85:110,top:v?1736:951,width:v?900:810,paddingTop:19,
+      borderTop:'2px solid #94ad83',fontSize:v?36:32,lineHeight:1.1,color:ivory}}>
+      Farmbook app demo · Bayambang, Pangasinan
+    </Rise>
   </AbsoluteFill>;
 }
 
-type Shot={image:string;y:number;height:number;x?:number;width?:number};
-type Story={
-  audience:string;line:string;emphasis:string;description:string;fact:string;context:string;
-  color:string;textColor?:string;accent?:string;photo:string;shot:Shot;nextShot?:Shot;position?:string;
-};
-const farmer:Story={audience:'For farmers',line:'Name your',emphasis:'price.',description:'Post a harvest. Compare the dated farmgate benchmark.',
-  fact:'₱20/kg',context:'Sample kamatis offer in Bayambang',color:cream,photo:'tomatoes.webp',shot:{image:'market',x:20,y:32,width:740,height:902}};
-const buyer:Story={audience:'For buyers',line:'Ask for what',emphasis:'you need.',description:'Quick fill turns a Taglish request into a draft you can review.',
-  fact:'100 kg',context:'Bigas · ₱60 per kilo · Quezon City',color:'#e4ebbb',photo:'features/rice.webp',shot:{image:'buyer',x:25,y:12,width:730,height:553},nextShot:{image:'buyer',x:25,y:466,width:730,height:705}};
-const retail:Story={audience:'For shoppers and stallholders',line:'Just one',emphasis:'jar?',description:'Open Retail Place for small lots, stall stock and pickup details.',
-  fact:'₱120/jar',context:'Ube jam · Coco Harvest Stall',color:'#402844',textColor:cream,accent:'#f8dba6',photo:'features/ubejam.webp',shot:{image:'retail',x:14,y:0,width:750,height:900}};
-const seller:Story={audience:'For equipment and input sellers',line:'Put a tractor',emphasis:'to work.',description:'Offer equipment by the day, or list your farm supplies.',
-  fact:'₱8,000/day',context:'Sample tractor rental in Urdaneta',color:cream,photo:'tractor.webp',shot:{image:'seller',x:18,y:220,width:744,height:900}};
-const investor:Story={audience:'For investors and growers',line:'Discuss farm',emphasis:'funding.',description:'Review the amount, term and total interest with the grower.',
-  fact:'₱50,000',context:'Sample financing · 6% total over 5 months',color:'#e1eabc',photo:'features/piggery.webp',shot:{image:'investor',x:36,y:340,width:707,height:833}};
-const deal:Story={audience:'Tulong sa deal + Tawaran',line:'Work out',emphasis:'the deal.',description:'AI-selected questions are yours to edit before sending.',
-  fact:'₱6,000',context:'100 kg of bigas at ₱60/kg',color:forest,textColor:cream,accent:leaf,photo:'features/rice.webp',
-  shot:{image:'guide',x:38,y:174,width:704,height:1170},nextShot:{image:'chat',x:38,y:145,width:704,height:1190}};
-const advisory:Story={audience:'For everyone on the farm',line:'Read the',emphasis:'advisory.',description:'Check the date and open the original government source.',
-  fact:'PAGASA',context:'Weather outlooks and agency notices',color:'#dce9e6',photo:'hero.webp',position:'70% center',shot:{image:'advisory',x:20,y:258,width:740,height:870}};
-const account:Story={audience:'Your Farmbook account',line:'Keep your',emphasis:'conversations.',description:'Register in the shared market. Sign in again on another device.',
-  fact:'Web + Android',context:'Same account, listings and chats',color:cream,photo:'features/market-hero.webp',position:'65% center',shot:{image:'account',x:36,y:174,width:707,height:1120}};
+type Stage = 'post'|'price'|'chat'|'retail';
+type Story={screen:Stage; audience:string; first:string; second:string; short:string; context:string;
+  fact:string; note:string; field:string; accent:string; dark?:boolean; image:string};
+const post:Story={screen:'post',audience:'Farmer',first:'I-post',second:'ang ani.',short:'I-post ang ani.',
+  context:'John adds a photo, names his price and publishes his harvest.',
+  fact:'₱24/kg',note:'80 kg of dry palay · Bayambang',field:'#f8f2df',accent:'#d8bc75',image:'demo/palay.webp'};
+const price:Story={screen:'price',audience:'Farmer + buyer',first:'Tingnan',second:'ang presyo.',short:'Tingnan ang presyo.',
+  context:'The sample offer is 72 centavos below the matching farmgate average.',
+  fact:'₱24.72/kg',note:'PSA · Pangasinan · October 2026',field:'#e7edcb',accent:'#c0d492',image:'hero.webp'};
+const chat:Story={screen:'chat',audience:'Buyer + farmer',first:'Usap',second:'sa Tawaran.',short:'Usap sa Tawaran.',
+  context:'Coco Mart asks for pickup. John replies with a time and place.',
+  fact:'8:00 AM',note:'Proposed pickup · Bayambang',field:pine,accent:'#b2c2a6',dark:true,image:'features/market-hero.webp'};
+const retail:Story={screen:'retail',audience:'Retail Place',first:'Bili',second:'nang tingi.',short:'Bili nang tingi.',
+  context:'Buy by the jar. Sellers can offer supplies and investors can discuss farm funding.',
+  fact:'₱120/jar',note:'Sample ube jam retail offer',field:'#442c40',accent:'#d0adbb',dark:true,image:'features/ubejam.webp'};
 
-function ScreenCrop({shot,area}:{shot:Shot;area:Box}) {
-  const frame=useCurrentFrame();
-  const span=shot.width??780;
-  const maxScale=Math.min(area.width/span,area.height/shot.height);
-  const w=Math.round(span*maxScale);
-  const h=Math.round(shot.height*maxScale);
-  return <div style={{position:'absolute',left:area.left+(area.width-w)/2,top:area.top+(area.height-h)/2,width:w,height:h,
-    overflow:'hidden',borderRadius:28,outline:'6px solid #fffcf2',boxShadow:'0 20px 65px #0c251a59',background:'#fff',
-    translate:`0 ${interpolate(frame,[0,13],[18,0],enter)}px`}}>
-    <Img name={'In-app '+shot.image+' screen'} src={asset('features/'+shot.image+'.png')} style={{position:'absolute',display:'block',
-      width:780*maxScale,height:1560*maxScale,maxWidth:'none',left:-(shot.x??0)*maxScale,top:-shot.y*maxScale}}/>
+function Recording({id,vertical}:{id:Stage;vertical:boolean}){
+  const f=useCurrentFrame();
+  // Portrait retains the entire page. The wide cut moves from the full phone to
+  // a larger vertical crop while keeping the complete width of the live UI.
+  const zoom=vertical?1:interpolate(f,[0,24,42],[1,1,1.21],ease);
+  const height=vertical?1392:934;
+  const width=height*390/720*zoom;
+  const contentHeight=height*zoom;
+  const center=id==='post'?.54:id==='chat'?.64:.5;
+  return <div style={{position:'absolute',left:vertical?540:1450,top:vertical?351:73,
+    width,height,transform:'translateX(-50%)',overflow:'hidden',borderRadius:vertical?23:22,
+    outline:'4px solid #fffaf0',boxShadow:'0 12px 44px #0b211c40',background:'#fff'}}>
+    <OffthreadVideo name={id+' — recording of the Farmbook app'} src={asset('demo/'+id+'.mp4')} muted
+      style={{position:'absolute',display:'block',left:0,top:-(contentHeight-height)*center,
+        width,height:contentHeight,maxWidth:'none',objectFit:'fill'}}/>
   </div>;
 }
 
-function Evidence({story,area}:{story:Story;area:Box}) {
-  const {durationInFrames}=useVideoConfig();
-  if (!story.nextShot) return <ScreenCrop shot={story.shot} area={area}/>;
-  const change=Math.round(durationInFrames*.51);
-  return <>
-    <Sequence name={story===buyer?'Taglish quick fill':'Tulong sa deal calculation'} durationInFrames={change}><ScreenCrop shot={story.shot} area={area}/></Sequence>
-    <Sequence name={story===buyer?'Filled buying request':'Tawaran conversation'} from={change}><ScreenCrop shot={story.nextShot} area={area}/></Sequence>
-  </>;
-}
-
-function MarketStory({story}:{story:Story}) {
-  const tall=useVideoConfig().width<1200;
-  const dark=Boolean(story.textColor),foreground=story.textColor??ink;
-  const reverse=!tall && (story===buyer || story===seller || story===advisory);
-  const left=tall?77:reverse?1043:104;
-  const stage=tall?rect(0,672,1080,850):rect(reverse?0:987,0,933,1080);
-  const screen=tall?rect(79,713,922,770):rect(reverse?73:1060,91,786,898);
-  const longTitle=story.emphasis.length>11;
-  return <AbsoluteFill style={{background:story.color,color:foreground}}>
-    <Photograph file={story.photo} box={stage} position={story.position} shade="linear-gradient(125deg,rgba(5,26,17,.27),rgba(18,30,19,.1))"/>
-    <Evidence story={story} area={screen}/>
-    <Brand left={left} top={tall?81:78} light={dark}/>
-    <Arrive style={{left,top:tall?184:212,fontWeight:700,fontSize:tall?34:31,letterSpacing:.1,color:story.accent??forest}}>
-      <Interactive.Span name="Audience or feature">{story.audience}</Interactive.Span>
-    </Arrive>
-    <Arrive delay={2} style={{left:left-5,top:tall?251:280,width:tall?944:840}}>
-      <Interactive.Div name="Feature headline" style={{fontSize:tall?111:107,fontWeight:700,letterSpacing:-6.1,lineHeight:.99}}>{story.line}</Interactive.Div>
-      <Interactive.Div name="Feature emphasis" style={{fontSize:longTitle?(tall?103:93):(tall?120:114),fontWeight:400,fontStyle:'italic',fontFamily:'Georgia,serif',
-        letterSpacing:-4.7,lineHeight:1.1,color:story.accent??forest}}>{story.emphasis}</Interactive.Div>
-    </Arrive>
-    <Arrive delay={5} style={{left,top:tall?528:591,width:tall?922:730,fontSize:tall?43:41,letterSpacing:-.8,lineHeight:1.2}}>
-      <Interactive.Div name="What to do">{story.description}</Interactive.Div>
-    </Arrive>
-    <Arrive delay={8} style={{left,top:tall?1575:783,width:tall?920:741,borderTop:'2px solid '+(dark?'#9ab7a3':'#89a58a'),paddingTop:tall?26:20}}>
-      <Interactive.Div name="Offer or service" style={{fontSize:story.fact.length>10?(tall?74:71):(tall?104:93),fontWeight:700,
-        letterSpacing:-4.5,lineHeight:1.07,color:story.accent??forest}}>{story.fact}</Interactive.Div>
-      <Interactive.Div name="Offer context" style={{fontSize:tall?38:31,lineHeight:1.24,marginTop:10,letterSpacing:-.3}}>{story.context}</Interactive.Div>
-    </Arrive>
+function Demonstration({s}:{s:Story}){
+  const v=usePortrait();
+  const main=s.dark?ivory:ink,em=s.dark?citrus:pine;
+  return <AbsoluteFill style={{background:s.field,color:main}}>
+    {!v && <>
+      <div style={{position:'absolute',top:0,bottom:0,left:977,right:0,background:s.accent}}/>
+      <Photo file={s.image} style={{left:977,right:0,top:0,bottom:0}} position={s.screen==='chat'?'67% center':'52% center'}/>
+      <div style={{position:'absolute',left:977,right:0,top:0,bottom:0,background:'linear-gradient(120deg,rgba(8,31,19,.57),rgba(15,28,19,.39))'}}/>
+    </>}
+    <Brand x={v?78:104} y={v?71:76} light={s.dark}/>
+    <div style={{position:'absolute',left:v?'auto':105,right:v?78:'auto',top:v?91:220,
+      fontSize:v?30:29,fontWeight:700,letterSpacing:.2,color:em}}>App demo · {s.audience}</div>
+    <Rise at={0} style={{left:v?76:99,top:v?179:293,width:v?946:825,lineHeight:1.01,letterSpacing:v?-4.8:-6}}>
+      {v?<Interactive.Div name="Screen action" style={{fontSize:s.screen==='price'?82:94,fontWeight:700}}>{s.short}</Interactive.Div>:
+        <><Interactive.Div name="Action" style={{fontSize:128,fontWeight:700}}>{s.first}</Interactive.Div>
+          <Interactive.Div name="Action continuation" style={{...slant,fontSize:s.screen==='chat'?111:120,lineHeight:1.06,color:em}}>{s.second}</Interactive.Div></>}
+    </Rise>
+    {!v && <Rise at={3} style={{left:106,top:630,width:755,fontSize:43,lineHeight:1.21,letterSpacing:-1.2}}>
+      <Interactive.Div name="What is happening in the app">{s.context}</Interactive.Div>
+    </Rise>}
+    <Recording id={s.screen} vertical={v}/>
+    {v?<div style={{position:'absolute',left:80,right:80,top:1793,fontSize:33,fontWeight:700,textAlign:'center',lineHeight:1.1}}>
+      {s.screen==='price'?'₱24.72/kg · PSA · Pangasinan · Oct 2026':s.screen==='post'?'₱24/kg · 80 kg · Bayambang':s.screen==='chat'?'John Misa + Coco Mart · Demo conversation':'Ube jam · ₱120 per jar'}
+    </div>:<Rise at={5} style={{left:107,top:823,width:762,borderTop:'2px solid '+(s.dark?'#9eb5a6':'#9da587'),paddingTop:20}}>
+      <Interactive.Div name="Key number" style={{fontSize:83,fontWeight:700,lineHeight:1.02,color:em,letterSpacing:-4.5}}>{s.fact}</Interactive.Div>
+      <Interactive.Div name="Number context" style={{fontSize:31,lineHeight:1.25,marginTop:9}}>{s.note}</Interactive.Div>
+    </Rise>}
   </AbsoluteFill>;
 }
 
 function EndCard(){
-  const tall=useVideoConfig().width<1200;
-  const q=tall?320:374;
-  return <AbsoluteFill style={{background:forest,color:cream}}>
-    <Photograph file="hero.webp" box={tall?rect(0,0,1080,352):rect(1032,0,888,1080)} position="68% center" shade="linear-gradient(0deg,#113f3166,#062a221e)"/>
-    <Brand left={tall?77:112} top={tall?417:72} light/>
-    <Arrive delay={1} style={{left:tall?73:102,top:tall?540:202,width:tall?938:868}}>
-      <Interactive.Div name="End card headline" style={{fontSize:tall?85:88,fontWeight:700,lineHeight:1.02,letterSpacing:-5}}>Open</Interactive.Div>
-      <Interactive.Div name="Farmbook wordmark" style={{fontSize:tall?115:112,fontStyle:'italic',fontFamily:'Georgia,serif',color:leaf,letterSpacing:-6,lineHeight:1.08}}>Farmbook.</Interactive.Div>
-    </Arrive>
-    <Arrive delay={4} style={{left:tall?79:113,top:tall?801:463,width:tall?910:735,fontSize:tall?43:39,lineHeight:1.22}}>
-      Use the web market or install the Android pilot.
-    </Arrive>
-    <Arrive delay={5} style={{left:tall?79:113,top:tall?1320:602,fontSize:tall?43:39,letterSpacing:-1,fontWeight:700,color:leaf}}>
-      uddr1-farmbook.web.app
-    </Arrive>
-    <Arrive delay={3} style={{left:tall?83:1230,top:tall?952:283,width:q+(tall?0:100),background:'#fffdf2',padding:tall?0:48,
-      borderRadius:tall?18:35,overflow:'hidden',color:ink,textAlign:'center',boxShadow:tall?'none':'0 16px 65px #0b291b4d'}}>
-      <Img name="QR code to the Farmbook landing and downloads page" src={asset('features/open-farmbook.png')} style={{width:q,height:q,display:'block',imageRendering:'pixelated'}}/>
-      {!tall && <div style={{fontSize:33,fontWeight:700,marginTop:19}}>Scan to open</div>}
-    </Arrive>
-    {tall && <Arrive delay={4} style={{left:463,top:1046,width:535,fontSize:44,fontWeight:700,lineHeight:1.15}}>Scan for<br/>web or Android.</Arrive>}
-    <div style={{position:'absolute',left:tall?79:113,top:tall?1437:704,width:tall?922:820,borderTop:'2px solid #97b29a',paddingTop:tall?25:23}}>
-      <Interactive.Div name="Ownership credit" style={{fontSize:tall?39:34,fontWeight:700,color:leaf,marginBottom:tall?19:13}}>App owners</Interactive.Div>
-      <div style={{fontSize:tall?45:40,lineHeight:1.4,fontWeight:700,letterSpacing:-.7}}>
-        <Interactive.Div name="App owner Sean Macapagal">ENGR. SEAN GABRIEL A. MACAPAGAL</Interactive.Div>
-        <Interactive.Div name="App owner John Misa">MR. JOHN VINCENT A. MISA</Interactive.Div>
-        <Interactive.Div name="App owner Arvin Biasbas">MR. ARVIN LOUISE C. BIASBAS</Interactive.Div>
+  const v=usePortrait();
+  return <AbsoluteFill style={{background:pine,color:ivory}}>
+    <Photo file="features/market-hero.webp" position={v?'53% 49%':'62% center'}
+      style={v?{left:0,right:0,top:0,height:402}:{left:990,right:0,top:0,bottom:0}}/>
+    {!v && <div style={{position:'absolute',left:990,right:0,top:0,bottom:0,background:'#183e2b4a'}}/>}
+    <Brand x={v?78:107} y={v?467:77} light/>
+    <Rise style={{left:v?73:98,top:v?583:228,width:v?940:850,fontWeight:700,letterSpacing:-5.8,lineHeight:1.03}}>
+      <Interactive.Div name="Invitation" style={{fontSize:v?102:107}}>Subukan ang</Interactive.Div>
+      <Interactive.Div name="Brand" style={{fontSize:v?120:125,color:citrus,...slant}}>Farmbook.</Interactive.Div>
+    </Rise>
+    <div style={{position:'absolute',left:v?79:109,top:v?891:520,width:v?922:775,fontSize:v?42:41,lineHeight:1.22}}>
+      Open the web market or install the Android pilot.
+    </div>
+    <div style={{position:'absolute',left:v?78:1106,top:v?1025:554,background:'#fff',
+      padding:v?12:21,borderRadius:v?15:23,boxShadow:'0 10px 46px #16342733'}}>
+      <Img name="QR code to the Farmbook landing page" src={asset('features/open-farmbook.png')} style={{display:'block',
+        width:328,height:328,imageRendering:'pixelated'}}/>
+      {!v && <div style={{fontSize:28,color:ink,fontWeight:700,textAlign:'center',paddingTop:6}}>Scan to open</div>}
+    </div>
+    {v && <div style={{position:'absolute',left:473,top:1156,width:510,fontSize:45,fontWeight:700,lineHeight:1.17}}>Scan for web<br/>or Android.</div>}
+    <div style={{position:'absolute',left:v?79:109,top:v?1410:648,fontSize:v?44:44,fontWeight:700,color:citrus,letterSpacing:-1.4}}>uddr1-farmbook.web.app</div>
+    <div style={{position:'absolute',left:v?79:109,top:v?1525:774,width:v?922:812,paddingTop:19,borderTop:'2px solid #95aa91'}}>
+      <div style={{color:citrus,fontSize:v?33:29,fontWeight:700,marginBottom:12}}>App owners</div>
+      <div style={{fontSize:v?37:32,lineHeight:1.4,letterSpacing:-.3,fontWeight:700}}>
+        <div>ENGR. SEAN GABRIEL A. MACAPAGAL</div><div>MR. JOHN VINCENT A. MISA</div><div>MR. ARVIN LOUISE C. BIASBAS</div>
       </div>
     </div>
   </AbsoluteFill>;
 }
 
-const scene = (id:string) => {
-  const item=timeline.scenes.find(s=>s.id===id);
-  if(!item) throw new Error('Unknown scene '+id);
-  return {from:item.start,durationInFrames:item.frames};
-};
+function scene(id:string){
+  const part=timeline.scenes.find(s=>s.id===id);
+  if (!part) throw new Error('Unknown demo scene '+id);
+  return {from:part.start,durationInFrames:part.frames};
+}
+
 export function FarmbookFeatures(){
   return <AbsoluteFill style={{fontFamily:'Farmbook Film, Arial, sans-serif',fontWeight:400}}>
     <style>{`@font-face{font-family:'Farmbook Film';src:url('${asset('dm-sans.woff2')}')}@font-face{font-family:'Farmbook Film';src:url('${asset('dm-sans-bold.woff2')}');font-weight:700}*{box-sizing:border-box}`}</style>
-    <Track name="From harvest to pickup">
-      <Sequence name="Farmbook and its market" {...scene('opening')}><Opening/></Sequence>
-      <Sequence name="Farmer posts and compares prices" {...scene('farmer')}><MarketStory story={farmer}/></Sequence>
-      <Sequence name="Buyer quick fill" {...scene('buyer')}><MarketStory story={buyer}/></Sequence>
-      <Sequence name="Retail Place stock and pickup" {...scene('retail')}><MarketStory story={retail}/></Sequence>
-      <Sequence name="Equipment and input sellers" {...scene('seller')}><MarketStory story={seller}/></Sequence>
-      <Sequence name="Farm funding terms" {...scene('investor')}><MarketStory story={investor}/></Sequence>
-      <Sequence name="Deal guide and Tawaran" {...scene('deal')}><MarketStory story={deal}/></Sequence>
-      <Sequence name="Agency advisories" {...scene('advisory')}><MarketStory story={advisory}/></Sequence>
-      <Sequence name="Registered account" {...scene('account')}><MarketStory story={account}/></Sequence>
-      <Sequence name="Open Farmbook" {...scene('end')}><EndCard/></Sequence>
+    <Track name="Kanino mo ibebenta?">
+      <Sequence name="80 kg of dry palay" {...scene('opening')}><Opening/></Sequence>
+      <Sequence name="Farmer creates a photo listing" {...scene('post')}><Demonstration s={post}/></Sequence>
+      <Sequence name="Compare the official farmgate price" {...scene('price')}><Demonstration s={price}/></Sequence>
+      <Sequence name="Two market members arrange pickup" {...scene('chat')}><Demonstration s={chat}/></Sequence>
+      <Sequence name="Browse Retail Place" {...scene('retail')}><Demonstration s={retail}/></Sequence>
+      <Sequence name="Scan to open Farmbook" {...scene('end')}><EndCard/></Sequence>
     </Track>
-    <Track name="Voiceover"><Audio name="English narration" src={asset('features/voice.m4a')}/></Track>
-    <Track name="Original music"><Audio name="Original Farmbook plucked-string score" src={asset('features/music.m4a')}/></Track>
+    <Track name="Narration"><Audio name="Demo narration" src={asset('features/voice.m4a')}/></Track>
+    <Track name="Music"><Audio name="Farmbook plucked-string score" src={asset('features/music.m4a')}/></Track>
   </AbsoluteFill>;
 }

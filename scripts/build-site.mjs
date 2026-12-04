@@ -36,6 +36,7 @@ for (const format of ["landscape","portrait"]) {
   await copy("public-media/farmbook-features-"+format+"-web.mp4","media/farmbook-features-"+format+".mp4");
 }
 await copy("public-media/farmbook-features.vtt","media/farmbook-features.vtt");
+await copy("public-media/farmbook-features-fil.vtt","media/farmbook-features-fil.vtt");
 await copy("farmbook/assets","app/assets");
 await copy("farmbook/mark.svg","app/mark.svg");
 if (pages) {

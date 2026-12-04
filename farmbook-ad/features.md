@@ -1,19 +1,32 @@
-# From harvest to pickup
+# Kanino mo ibebenta?
 
-A 60-second Farmbook feature film for Filipino farmers, buyers, equipment and input sellers, investors and local retail shoppers. The 16:9 and 9:16 compositions use separate layouts for titles, product screenshots, offer details and the final QR.
+A farmer in Bayambang has 80 kg of dry palay to sell. This 60-second Farmbook ad follows one offer from the farmer’s post to the buyer’s pickup agreement. The landscape and portrait cuts use the same recorded actions, Taglish narration and music.
+
+| Time | What happens in the ad |
+| --- | --- |
+| 0–5 seconds | The farmer has 80 kg of dry palay. Who will buy it? |
+| 5–19 seconds | The farmer enters ₱24/kg, adds a harvest photo, checks the details and publishes. |
+| 19–30 seconds | A tap opens the PSA comparison. In October 2026, the Pangasinan average for this grade was ₱24.72/kg. The offer is ₱0.72/kg lower. |
+| 30–44 seconds | The buyer asks about tomorrow. The farmer replies with 8 a.m. in Bayambang. The buyer taps Deal. |
+| 44–53 seconds | Retail Place shows ube jam by the jar. The role switcher also puts buyers, equipment and input sellers, and investors in view. |
+| 53–60 seconds | Scan the QR code to use Farmbook in a browser or get the Android pilot. |
+
+Four 780 × 1440 screen recordings in `public/demo/` make up 48 seconds of the ad. They show the working Farmbook app with a grower and buyer in separate local Firebase test sessions. Camera crops and callouts are arranged for each orientation. The opening photograph illustrates the harvest. The dated farmgate figure comes from an official PSA table. [PSA cereals farmgate prices](https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__2M__NFG/0032M4AFN01.px/)
 
 ## Edit and render
 
-Run `npm ci` and `npm run studio` in this directory. In Studio, select **FarmbookFeaturesLandscape** or **FarmbookFeaturesPortrait**. With FFmpeg on your path, run `npm run render:features` to export both 24 fps H.264/AAC MP4s into `../public-media/`. Use `npm run render:features:landscape` or `npm run render:features:portrait` for a single cut. Each MP4 carries an English subtitle track from `../public-media/farmbook-features.vtt`.
+Run `npm ci` and `npm run studio` in this directory. Choose **FarmbookFeaturesLandscape** or **FarmbookFeaturesPortrait**. To export both full-HD H.264/AAC masters, install FFmpeg and run `npm run render:features`. The output lands in `../public-media/`. Use `render:features:landscape` or `render:features:portrait` for one orientation. The main edit is in `src/features.tsx` and scene timings are in `src/feature-timing.json`. Both 1080p MP4s include the two subtitle tracks.
 
-The edit lives in `src/features.tsx`. Its scene boundaries are in `src/feature-timing.json`, with separate narration and music tracks. The original FarmbookAd composition and its render command are available in the same project.
+The two subtitle tracks are the original Taglish (`farmbook-features-fil.vtt`) and an English translation (`farmbook-features.vtt`). Both follow the same spoken cues. The music is the original Farmbook plucked-string score.
 
-## Creative sources
+## Narration and credits
 
-The film uses nine screenshots captured from the prototype in a clean demonstration session. The deal conversation is visibly labeled Demo chat. Offer amounts, stock, loan terms and pickup points illustrate the corresponding sample listings. The ending QR opens the Farmbook landing page, which offers both web and APK links.
+The narrator is a synthetic Philippine voice. The audio was generated locally on Apple Silicon using VoxCPM2, the QnVoice synthetic Filipino voice reference, and the Farmbook script in `scripts/narrate-demo.py`. The QnVoice reference and generated speech are available for commercial use under its published terms. The weights and synthetic reference stay on the production computer. [Voice source and permissions](https://huggingface.co/CholoAsis/qnvoice-filipino-voxcpm2-gguf) · [MLX VoxCPM2 model](https://huggingface.co/mlx-community/VoxCPM2-8bit)
 
-Produce, farm and equipment photos come from Farmbook's existing image library. The music extends the first film's original plucked-string score. The English narration was synthesized locally with the Samantha voice. On-screen product copy and the English caption track carry the story with the sound off.
+Asis, O. P. (2026). *Offline Filipino Speech on iOS with Quantized VoxCPM2*. Zenodo. [Read the preprint](https://doi.org/10.5281/zenodo.24022272)
 
-The illustrative opening photo, `public/features/market-hero.webp`, was created with the built-in ImageGen tool using this prompt.
+To regenerate narration and subtitle files, install Python, `mlx-audio==0.6.9`, `soundfile`, and FFmpeg. Download the MLX 8-bit model and the QnVoice `voice-reference.wav` linked above, then run this command in the ad directory with their local paths.
 
-> Create a horizontal 3:2 editorial campaign photograph for a Filipino farm marketplace. Natural documentary-looking morning photograph of a Filipino woman vegetable grower in her forties with a warm matter-of-fact expression, and a Filipino man small-shop buyer in his thirties in an open-sided Pangasinan public market. The grower lifts a shallow rattan basket of red tomatoes onto a waist-height wood stall counter for the buyer. Their hands are relaxed and anatomically correct. Off-white canvas awning, green metal supports, bamboo baskets, eggplants and tomatoes; warm window light and softly lit cream and leaf-green background. Looking at the produce rather than posing for the camera. Clothing is everyday work clothing, no costumes. Both faces and the basket grouped mainly in the RIGHT 60% of the horizontal frame, compose with generous air above and clear subjects for both landscape and portrait crops. Authentic colors, sharp faces, 35mm documentary lens, subtle film grain, restrained saturation, no logos, text, posters or typography.
+```sh
+python scripts/narrate-demo.py --model /path/to/VoxCPM2-8bit --reference /path/to/voice-reference.wav
+```

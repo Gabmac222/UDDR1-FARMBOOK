@@ -105,7 +105,7 @@
     const accounts = signedIn
       ? '<button type="button" class="fb-secondary" data-account="account">My account</button>'
       : '<button type="button" class="fb-primary" data-account="register">Create account</button><button type="button" class="fb-secondary" data-account="signin">Sign in</button>';
-    const el = openDialog('Choose your role', `<p class="fb-dialog-lead">Ano ang gusto mong gawin sa Farmbook?</p><div class="fb-role-options">${buttons}</div><div class="fb-account-links">${accounts}</div><button class="fb-settings-link" type="button" data-role-film>Watch the Farmbook tour</button> <button class="fb-settings-link" type="button" data-mine>My listings</button> <button class="fb-settings-link" type="button" data-settings>Profile &amp; market connection · ${escape(api.stateLabel())}</button> <button class="fb-settings-link" type="button" data-about-farmbook>About Farmbook</button>`);
+    const el = openDialog('Choose your role', `<p class="fb-dialog-lead">Ano ang gusto mong gawin sa Farmbook?</p><div class="fb-role-options">${buttons}</div><div class="fb-account-links">${accounts}</div><button class="fb-settings-link" type="button" data-role-film>Watch the app demo</button> <button class="fb-settings-link" type="button" data-mine>My listings</button> <button class="fb-settings-link" type="button" data-settings>Profile &amp; market connection · ${escape(api.stateLabel())}</button> <button class="fb-settings-link" type="button" data-about-farmbook>About Farmbook</button>`);
     el.querySelectorAll('[data-account]').forEach(button => button.onclick = () => {
       el.close();
       api.openAccount(button.dataset.account);

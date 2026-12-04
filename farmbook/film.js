@@ -7,15 +7,14 @@
 
   function open(openDialog, playOnOpen, returnTo) {
     const initialFormat = matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape';
-    const dialog = openDialog('From harvest to pickup',
+    const dialog = openDialog('Kanino mo ibebenta?',
       '<div class="film-formats" role="group" aria-label="Video format">' +
       formats.map(format => '<button type="button" data-film-format="'+format+'">'+format[0].toUpperCase()+format.slice(1)+'</button>').join('') +
-      '</div><video class="film-player" controls playsinline preload="none" crossorigin="anonymous" aria-label="Farmbook feature tour">' +
-      '<track kind="captions" srclang="en" label="English"></video>' +
-      '<p role="status" class="film-status" hidden></p><details class="film-summary"><summary>Read the tour</summary>' +
-      '<p>Farmers can post a harvest and compare dated farmgate prices. Buyers can request a crop, quantity and budget. Retail Place shows offers in small quantities and where to pick them up.</p>' +
-      '<p>Sellers can offer inputs or rent out machinery. Investors and growers can discuss funding terms. Open Tulong sa deal to check the numbers and edit a question before sending it in Tawaran.</p>' +
-      '<p>Advisory links to government sources. Register to keep your listings and messages across the web app and Android.</p></details>',
+      '</div><video class="film-player" controls playsinline preload="none" crossorigin="anonymous" aria-label="Farmbook app demonstration">' +
+      '<track kind="captions" srclang="fil" label="Filipino / Taglish"><track kind="subtitles" srclang="en" label="English"></video>' +
+      '<p role="status" class="film-status" hidden></p><details class="film-summary"><summary>Read the demo</summary>' +
+      '<p>A farmer in Bayambang attaches a photo and posts 80 kg of dry palay at ₱24/kg. For the matching grade, the October 2026 PSA benchmark in Pangasinan is ₱24.72/kg.</p>' +
+      '<p>A buyer opens the listing and sends a pickup question in Tawaran. The farmer replies from a second account. The demo also opens Retail Place and the role selector for farmers, buyers, sellers and investors.</p></details>',
       'film-dialog', () => {
         video.pause();
         video.removeAttribute('src');
@@ -23,7 +22,8 @@
         returnTo?.();
       });
     const video = dialog.querySelector('video');
-    video.querySelector('track').src = mediaBase+'farmbook-features.vtt';
+    video.querySelector('[srclang="fil"]').src = mediaBase+'farmbook-features-fil.vtt';
+    video.querySelector('[srclang="en"]').src = mediaBase+'farmbook-features.vtt';
     const status = dialog.querySelector('.film-status');
     const buttons = [...dialog.querySelectorAll('[data-film-format]')];
     let selected;
@@ -46,7 +46,7 @@
     video.onerror = () => {
       if (!dialog.open) return;
       status.hidden = false;
-      status.textContent = 'Video unavailable. Check your connection and reopen the tour, or read it below.';
+      status.textContent = 'Video unavailable. Check your connection and reopen the demo, or read it below.';
     };
     for (const button of buttons) button.onclick = () => select(button.dataset.filmFormat,!video.paused && !video.ended);
     select(initialFormat,playOnOpen);

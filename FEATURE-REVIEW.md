@@ -1,6 +1,6 @@
 # UDDR1-FARMBOOK feature review
 
-Reviewed 4 December 2026 against the Farmbook reverse pitch and Android pilot build 0.7.0.
+Reviewed 4 December 2026 against the Farmbook reverse pitch and Android pilot build 0.7.1.
 
 ## What a member can do today
 
@@ -14,7 +14,7 @@ Reviewed 4 December 2026 against the Farmbook reverse pitch and Android pilot bu
 | Post a harvest, rental, or funding need | Choose the post type, enter the details, review, and publish. Drafts survive a reload. Shared posts reach other members. Owners can close and reopen availability. |
 | Show the goods | Attach one optional photo on the Details step. Review or replace it before posting. Members tap View photo to see a compressed copy in the farm market or Retail Place. |
 | Shop by the jar, kilo or bundle | Open Retail Place to search stock, price, stall and pickup location. Farmers and sellers can review and publish a retail offer. Buyers can message the owner. |
-| Watch the feature tour | The one-minute ad introduces the four roles, retail shopping, market posts, benchmarks, deal guidance, Tawaran, advisories, and sign-in. Members can select portrait or landscape, enable captions, or read a summary. |
+| Watch the feature tour | The one-minute ad follows a grower posting a photo, checking a dated PSA price, and answering a buyer in Tawaran. It also shows Retail Place and the role selector. Members can select portrait or landscape, enable captions, or read a summary. |
 | Check a price | Market → Prices shows the source, grade when available, location and observation period. Comparable per-kilogram farm offers show their difference from a recent official farmgate figure. The directory also includes dated DA retail figures. |
 | Negotiate directly | Members can send price proposals, pickup details, and quick replies in private, two-person conversations. Practice listings identify their simulated chat. |
 | Prepare a reply | Tulong sa deal explains the posted rate and quantity, computes a total when units match, and offers two Taglish questions selected with DeepSeek. Tap a question to edit it in the conversation before sending. |
@@ -50,3 +50,4 @@ The pitch proposes **20% lower production cost per hectare, 50% more working cap
 - In 0.6.0, two independent browser accounts on Firebase emulators published and viewed a retail photo. Browsing issued zero photo requests. An interrupted request could be retried, and reopening the photo reused the downloaded copy. Device-only tests covered quota recovery, reloading a post, photo-free posting and layouts at 320, 390 and 1440 pixels. The rules suite checked author ownership, atomic publishing and the 48 KiB limit.
 - On Android 15, installing 0.6.0 over 0.5.1 kept the role and bookmark. The native picker supported canceling and reopening, and a selected photo appeared in review and on the published device-only listing. The APK requests only internet access. Android lint passed and all 34 packaged web assets matched the tested files.
 - In 0.7.0, both official sources returned 34 dated series. Chromium and WebKit displayed the 24 PSA farmgate and 10 DA retail figures and calculated the sample dry-palay offer at ₱0.72/kg below the October 2026 Pangasinan reference. Checked the price directory at 320, 390, 768 and 1440 pixels. Price tests cover report parsing, unit/grade/location matching, stale reports, offline access and preserving last-known figures on a failed refresh.
+- In 0.7.1, the one-minute ad includes 48 seconds of recorded app use with two local test accounts, Taglish narration and two timed text tracks. Verified both Full HD exports, mobile playback copies and end-card QR codes. The Android 15 upgrade retained the Farmer role and an existing photo listing. The video format controls and demo summary were accessible in the upgraded pilot.

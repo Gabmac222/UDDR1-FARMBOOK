@@ -38,3 +38,9 @@ footer{background:white;border-top:1px solid var(--line);padding:26px 0 30px}.fo
 
 .credits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 36px}.credits ul{display:grid;gap:5px;margin-bottom:0}
 @media(max-width:650px){.credits{grid-template-columns:1fr;width:100%}}
+
+#film[data-format=landscape]{width:min(780px,94vw)}
+#film[data-format=landscape] video{aspect-ratio:16/9}
+#film[data-format=portrait] video{aspect-ratio:9/16}
+.film-format{display:flex;align-items:center;gap:10px;font-size:.94rem;margin-bottom:10px}
+.film-format select{min-height:44px;background:#f7faf3;color:#183c28;border:0;border-radius:7px;padding:0 10px;font:inherit}

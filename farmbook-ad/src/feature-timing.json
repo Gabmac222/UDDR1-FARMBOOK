@@ -2,55 +2,11 @@
   "fps": 24,
   "frames": 1440,
   "scenes": [
-    {
-      "id": "opening",
-      "start": 0,
-      "frames": 144
-    },
-    {
-      "id": "farmer",
-      "start": 144,
-      "frames": 144
-    },
-    {
-      "id": "buyer",
-      "start": 288,
-      "frames": 162
-    },
-    {
-      "id": "retail",
-      "start": 450,
-      "frames": 168
-    },
-    {
-      "id": "seller",
-      "start": 618,
-      "frames": 132
-    },
-    {
-      "id": "investor",
-      "start": 750,
-      "frames": 144
-    },
-    {
-      "id": "deal",
-      "start": 894,
-      "frames": 186
-    },
-    {
-      "id": "advisory",
-      "start": 1080,
-      "frames": 102
-    },
-    {
-      "id": "account",
-      "start": 1182,
-      "frames": 102
-    },
-    {
-      "id": "end",
-      "start": 1284,
-      "frames": 156
-    }
+    {"id":"opening", "start":0, "frames":120},
+    {"id":"post", "start":120, "frames":336},
+    {"id":"price", "start":456, "frames":264},
+    {"id":"chat", "start":720, "frames":336},
+    {"id":"retail", "start":1056, "frames":216},
+    {"id":"end", "start":1272, "frames":168}
   ]
 }

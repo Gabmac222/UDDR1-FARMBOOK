@@ -1,14 +1,34 @@
 "use strict";
 const film = document.querySelector("#film");
 const video = film.querySelector("video");
-document.querySelector("[data-film]").addEventListener("click", event => {
+const format = document.querySelector("#film-format");
+const launchFilm = document.querySelector("[data-film]");
+
+function loadCut(play, position = 0) {
+  const selected = format.value === "portrait" ? "portrait" : "landscape";
+  film.dataset.format = selected;
+  video.poster = "./app/assets/features-" + selected + ".webp";
+  video.onloadedmetadata = () => {
+    if (position && Number.isFinite(video.duration)) video.currentTime = Math.min(position, video.duration);
+  };
+  video.src = "./media/farmbook-features-" + selected + ".mp4";
+  if (play) video.play().catch(() => { /* Playback remains available in the native controls. */ });
+}
+
+launchFilm.addEventListener("click", event => {
   if (typeof film.showModal !== "function") return;
   event.preventDefault();
+  format.value = matchMedia("(orientation: portrait)").matches ? "portrait" : "landscape";
   film.showModal();
-  video.play().catch(() => { /* Native controls remain available. */ });
+  loadCut(true);
 });
+format.addEventListener("change", () => loadCut(!video.paused && !video.ended, video.currentTime));
 document.querySelector("#close-film").addEventListener("click", () => film.close());
-film.addEventListener("close", () => video.pause());
+film.addEventListener("close", () => {
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+});
 film.addEventListener("click", event => {
   if (event.target !== film) return;
   const bounds = film.getBoundingClientRect();
