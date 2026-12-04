@@ -39,7 +39,19 @@ Choose **Sign in → Register** in the shared market to keep access to your list
 
 To try a real exchange, use the APK on one device and a separate browser profile or another phone for the buyer. Choose **Shared Farmbook market** on both. Post a crop from the first device, open that listing on the second, and tap **Chat / Tawad**. Replies arrive in the seller’s **Chat** tab. Switching roles on one installation keeps the same account. Registered members can sign back in after clearing storage. A guest must register before clearing storage to retain access to their account.
 
-The example listings carry a **Sample** label in the shared market. Their chats are simulated. New member listings use Firestore and real messages. Loan listings support negotiation only. Benchmarks identify their source, geography, and reporting period under **View price sources**.
+The example listings carry a **Sample** label in the shared market. Their chats are simulated. New member listings use Firestore and real messages. Loan listings support negotiation only.
+
+### Check official prices
+
+Open **Market → Prices**. Choose **Farmgate** to see prices received by growers, or **Retail** to see prices paid by shoppers. Search by product, place or agency. Each result shows its peso price per kilogram, area, observation date or month, and original source. A listing with a comparable farmgate report opens the calculation behind its price badge. Older observations remain available in the directory. [Open Farmbook Prices](https://uddr1-farmbook.web.app/app/#prices)
+
+The pilot reads PSA OpenSTAT’s monthly farmgate tables for dry palay, tomato, long purple eggplant, red Creole onion, ube and live hogs. It covers national figures, Ilocos Region, Central Luzon, and Pangasinan when reported. The DA Ilocos regional price index supplies selected retail prices. Sources publish on their own schedules and may skip a commodity or area. [PSA farmgate tables](https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__2M__NFG/) · [DA Ilocos Daily Price Index](https://ilocos.da.gov.ph/?page_id=10634)
+
+The public GitHub Pages workflow checks both sources at **7:17 a.m. and 7:17 p.m. Philippine time** and can also be run manually. The app downloads one small public feed, and the APK includes a snapshot for offline use. If a source fails, the feed keeps its previously verified prices and shows the last successful check. The report date tells you when the price was observed. GitHub can delay scheduled runs or pause them after 60 days without repository activity. [Public price feed](https://gabmac222.github.io/UDDR1-FARMBOOK/api/v1/prices.json) · [Refresh workflow and run history](https://github.com/Gabmac222/UDDR1-FARMBOOK/actions/workflows/pages.yml) · [GitHub schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+When published observations change, the scheduled workflow archives the new snapshot in the repository for future offline builds. The file history records changes in price, reporting date and coverage. [Archived snapshots](https://github.com/Gabmac222/UDDR1-FARMBOOK/commits/main/farmbook/price-snapshot.js)
+
+For a local refresh, install Node.js 22 or later and Poppler (`pdftotext`), then run `npm run prices:refresh`. Run `npm run prices:test` for the parser and refresh tests. These commands use public sources without Firebase writes or AI calls.
 
 ### Post a buying request
 

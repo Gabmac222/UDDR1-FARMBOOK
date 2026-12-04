@@ -1,10 +1,12 @@
 {
   "name": "uddr1-farmbook",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "start": "node scripts/preview.mjs",
     "dev": "node scripts/preview.mjs",
-    "build:site": "node scripts/build-site.mjs"
+    "build:site": "node scripts/build-site.mjs",
+    "prices:refresh": "node scripts/prices/refresh.mjs --with-published",
+    "prices:test": "node --test scripts/prices/*.test.mjs scripts/prices/*.test.cjs"
   }
 }

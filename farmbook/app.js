@@ -1,6 +1,8 @@
 "use strict";
 (() => {
-  const {people, benchmarks, listings: seed} = window.FarmbookData;
+  const {people, listings: seed} = window.FarmbookData;
+  const prices = window.FarmbookPrices;
+  const priceRows = () => prices.snapshot()?.observations || [];
   const $ = selector => document.querySelector(selector);
   const views = {market:["Market","Palengke","market"],post:["Post","Benta/Hanap","post"],chat:["Chat","Tawaran","chat"],advisory:["Advisory","DA/Gov","shield"]};
   const categoryIcons = {All:"grid",Crops:"sprout",Equipment:"tractor",Livestock:"pig",Capital:"coins",Inputs:"bag"};
@@ -221,7 +223,7 @@
   function market() {
     const identity=profile(), work=workspaces[role];
     const retail=view==="retail";
-    const switcher='<nav class="market-spaces" aria-label="Market sections"><a href="#market" '+(!retail?'aria-current="page"':'')+'>'+icon("sprout",17)+' Farm market</a><a href="#retail" '+(retail?'aria-current="page"':'')+'>'+icon("market",17)+' Retail Place</a></nav>';
+    const switcher='<nav class="market-spaces" aria-label="Market sections"><a href="#market" '+(!retail?'aria-current="page"':'')+'>'+icon("sprout",17)+' Farm market</a><a href="#retail" '+(retail?'aria-current="page"':'')+'>'+icon("market",17)+' Retail Place</a><button type="button" class="prices-entry" data-act="prices" aria-haspopup="dialog">'+icon("chart",17)+' Prices</button></nav>';
     if (retail) {
       const post=(role==="Farmer" || role==="Seller") ? '<div class="workspace-actions"><button class="hero-action" data-act="retail-post">'+icon("plus",18)+' Post retail item</button></div>' : '';
       $("#main").innerHTML=switcher+'<section class="hero retail-hero"><div class="hero-content"><h1>Retail <em>Place.</em></h1><p class="hero-sub">Bili ng tingi. Shop farm goods by the kilo, jar or bundle for local pickup.</p>'+post+'</div></section><section class="feed retail-feed" aria-labelledby="feed-title"><div class="section-heading"><div class="feed-title"><h2 id="feed-title">Shop local</h2><span id="feed-count" aria-live="polite"></span></div><button class="outline filter-button" data-act="filter">'+icon("filter",18)+' Filters'+(countFilters()?' ('+countFilters()+')':'')+'</button></div><div id="cards"></div><button class="market-connection" data-act="settings">Market connection · <span id="market-connection">'+stateLabel()+'</span></button></section>';
@@ -231,9 +233,24 @@
     $("#main").innerHTML=switcher+'<section class="hero"><div class="hero-content"><p class="greeting">'+icon("sun",18)+' MAGANDANG ARAW, '+h(identity.short.toLocaleUpperCase())+'</p><h1>'+work.title+' <em>'+work.accent+'</em></h1><p class="hero-sub">'+work.description+'</p><div class="workspace-actions"><button class="hero-action" data-act="role-post">'+icon("plus",19)+' '+work.primary+'</button><button class="hero-secondary" data-act="opportunities">'+work.browse+'</button></div></div><span class="hero-location">'+icon("pin",16)+h(identity.place)+', PH</span></section>'+
     '<div class="market-layout"><section class="feed" aria-labelledby="feed-title"><div class="section-heading"><div class="feed-title"><h2 id="feed-title">Market feed</h2><span id="feed-count" aria-live="polite"></span></div><button class="outline filter-button" data-act="filter">'+icon("filter",18)+' Filters'+(countFilters()?' ('+countFilters()+')':'')+'</button></div><div class="chips" aria-label="Listing category">'+Object.entries(categoryIcons).map(([name,glyph])=>'<button data-cat="'+name+'" aria-pressed="'+(filters.category===name)+'">'+icon(glyph,17)+(name==="All"?"All listings":name)+'</button>').join("")+'</div>'+(filters.opportunities?'<button class="match-summary" data-act="reset">'+work.browse+' · Show all listings</button>':'')+'<div id="cards"></div><button class="market-connection" data-act="settings">Market connection · <span id="market-connection">'+stateLabel()+'</span></button></section>'+sidebar()+'</div>';
     results();
+    refreshMarketPrices();
+  }
+  function watchContent() {
+    const seen=new Set();
+    const scope=profile().place;
+    const ranked=priceRows().filter(r=>r.priceType==="farmgate").sort((a,b)=>
+      Number(prices.isStale(a))-Number(prices.isStale(b)) ||
+      prices.areaRank(scope,b)-prices.areaRank(scope,a) || b.periodEnd.localeCompare(a.periodEnd));
+    const rates=ranked.filter(r=>{
+      if (seen.has(r.commodity)) return false;
+      seen.add(r.commodity); return true;
+    }).slice(0,3);
+    return '<div class="panel-heading"><span class="panel-glyph">'+icon("chart",23)+'</span><h2>Farmgate watch</h2></div>'+
+      (rates.length ? '<div class="rate-list">'+rates.map(r=>'<div class="rate"><div><strong>'+h(r.label)+'</strong><small>'+h(r.area)+' · '+h(prices.periodLabel(r))+'</small><small>'+h(r.agency)+(prices.isStale(r)?' · Older report':'')+'</small></div><b>'+money(r.price)+'<small>/kg</small></b></div>').join("")+'</div>' : '<p class="panel-sub">No official farmgate report is available yet.</p>')+
+      '<button class="panel-footer" data-act="prices" aria-haspopup="dialog">View all prices and sources '+icon("next",16)+'</button>';
   }
   function sidebar() {
-    return '<aside class="side"><section class="panel watch"><div class="panel-heading"><span class="panel-glyph">'+icon("chart",23)+'</span><h2>Farmgate watch</h2><button class="icon-button" data-act="prices" aria-label="About these farmgate prices">'+icon("info",17)+'</button></div><p class="panel-sub">DA &amp; PSA benchmarks · Q3 2026</p><div class="rate-list">'+Object.entries(benchmarks).map(([key,b])=>'<div class="rate"><span class="crop-icon '+key+'">'+icon(b.icon,23)+'</span><div><strong>'+b.name+'</strong><small>'+b.en+'</small></div><b>'+money(b.price)+'<small>/kg</small></b></div>').join("")+'</div><button class="panel-footer" data-act="prices">View price sources '+icon("next",16)+'</button></section>'+
+    return '<aside class="side"><section class="panel watch">'+watchContent()+'</section>'+
     '<section class="panel notice"><div class="notice-label">'+icon("shield",17)+' GOVERNMENT ADVISORY</div><h2>El Niño outlook</h2><p>Check the PAGASA outlook before planning your next planting.</p><button data-act="weather">Read advisory '+icon("next",16)+'</button></section>'+
     '<button type="button" class="panel feature-film-link" data-act="film" aria-haspopup="dialog"><img src="assets/features-portrait.webp" alt="" width="55" height="62" loading="lazy"><span><strong>From harvest to pickup</strong><small>Watch the Farmbook feature tour</small></span><span class="film-play" aria-hidden="true">▶</span></button></aside>';
   }
@@ -278,19 +295,23 @@
     $("#feed-count").textContent=list.length+" listing"+(list.length===1?"":"s");
     $("#cards").innerHTML=list.length?list.map(card).join(""):'<div class="empty">'+icon("search",31)+'<h3>No matching listings</h3><p>Try another crop, municipality, or category.</p><button class="outline" data-act="reset">Clear filters</button></div>';
   }
-  function benchmarkFor(item) {
-    if (item.retail || item.unit!=="kg") return;
-    const key=item.benchmark || ({kamatis:"tomato",tomato:"tomato",talong:"eggplant",eggplant:"eggplant","dry palay":"palay"})[String(item.title).trim().toLowerCase()];
-    return benchmarks[key];
-  }
-  function comparison(item) {
-    const b = benchmarkFor(item);
-    if (!b) return '<span class="neutral-meta">'+icon("stock",14)+h(item.quantity)+'</span>';
-    const delta=Number((item.price-b.price).toFixed(2));
-    return '<button class="comparison '+(delta<0?'below':'above')+'" data-act="prices" aria-label="See benchmark for '+h(item.title)+'">'+icon(delta<0?"down":"trend",14)+(delta===0?'At farmgate average':money(Math.abs(delta))+' '+(delta<0?'below':'above')+' farmgate')+'</button>';
+  function comparison(item, result) {
+    if (result.status==="inapplicable") return '<span class="neutral-meta">'+icon("stock",14)+h(item.quantity)+'</span>';
+    let label="No matching farmgate price", tone="unmatched", glyph="info";
+    if (result.status==="stale") label="Older farmgate report";
+    if (result.status==="unit") label="No price for this unit";
+    if (result.status==="match") {
+      const delta=Math.round((item.price-result.row.price)*100)/100;
+      tone=delta<0?"below":"above";
+      glyph=delta<0?"down":"trend";
+      label=delta===0?"At farmgate price":money(Math.abs(delta))+" "+(delta<0?"below":"above")+" farmgate";
+    }
+    const context=result.row ? '<small>'+h(result.row.area)+' · '+h(prices.periodLabel(result.row))+'</small>' : '';
+    return '<div class="price-comparison"><button type="button" class="comparison '+tone+'" data-price-item="'+h(item.id)+'" aria-haspopup="dialog">'+icon(glyph,14)+h(label)+'</button>'+context+'</div>';
   }
   function card(item) {
     const isSaved=saved.includes(item.id);
+    const reference=prices.match(item,priceRows());
     const kindIcon=({"Selling":"tag","Buying":"deal","Looking for":"search","Funding":"coins","For rent":"tractor"})[item.kind] || "tag";
     const imagePath=String(item.image||"");
     const manage=isMine(item) ? '<div class="owner-actions"><span>'+ (item.closed?'Unavailable':'Your listing')+'</span><button type="button" data-availability="'+h(item.id)+'">'+(item.closed?'Make available':'Mark unavailable')+'</button></div>':'';
@@ -304,7 +325,7 @@
       : /^assets\/[a-z0-9_-]+\.webp$/i.test(imagePath) ? '<img src="'+h(imagePath)+'" loading="lazy" alt="">' : artwork;
     const retailInfo=item.retail ? '<div class="retail-pickup"><strong>'+h(item.retail.shop)+'</strong><span>'+icon("pin",14)+' Pickup · '+h(item.retail.pickup)+'</span></div>' : '';
     const sample=!item.ownerUid && (isShared() || (item.retail && seed.some(row=>row.id===item.id)));
-    return '<article class="listing'+(item.retail?' retail-card':'')+'"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.retail ? "Tingi · Retail" : item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(sample?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+(item.kind==="Buying"?'<span class="budget-label">Budget </span>':'')+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div>'+retailInfo+detail+'<div class="item-bottom">'+(item.retail?'<span class="neutral-meta">'+icon("stock",14)+h(item.quantity)+(item.closed?' listed':' in stock')+'</span>':comparison(item))+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
+    return '<article class="listing'+(item.retail?' retail-card':'')+'"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.retail ? "Tingi · Retail" : item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(sample?'<span>· Sample</span>':'')+(reference.status!=="inapplicable"?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+(item.kind==="Buying"?'<span class="budget-label">Budget </span>':'')+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div>'+retailInfo+detail+'<div class="item-bottom">'+(item.retail?'<span class="neutral-meta">'+icon("stock",14)+h(item.quantity)+(item.closed?' listed':' in stock')+'</span>':comparison(item,reference))+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
   }
   const dialog=$("#market-dialog");
   function modal(title,body) {
@@ -352,8 +373,84 @@
       }
     }
   }
-  function priceInfo() {
-    modal("Farmgate prices",'<p>Compare offers with published prices paid to farmers. Region, quality, and harvest date can affect your local price.</p>'+Object.values(benchmarks).map(b=>'<div class="source-row"><b>'+b.name+' · '+money(b.price)+'/kg</b><span>'+b.area+' · '+b.period+'</span><a href="'+b.source+'" target="_blank" rel="noopener">Read '+b.agency+' report</a></div>').join("")+'<p class="small-print">Bigas is milled rice. The palay benchmark applies to unhusked rice. Benchmarks are dated snapshots.</p>');
+  const feedTime = new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"});
+  let refreshInProgress;
+  function refreshMarketPrices(force=false) {
+    if (refreshInProgress) return;
+    refreshInProgress=prices.refresh(force).then(changed=>{
+      if (changed && view==="market" && $(".watch")) {
+        $(".watch").innerHTML=watchContent();
+        results();
+      }
+      if (dialog.open && $("#official-prices")) renderPriceInfo();
+    }).finally(()=>{ refreshInProgress=null; });
+    if (dialog.open && $("#official-prices")) updatePriceStatus();
+  }
+  function updatePriceStatus() {
+    const report=prices.snapshot(), state=prices.state();
+    const status=$("#price-update-status"), button=$("#refresh-prices");
+    if (!status || !button) return;
+    button.disabled=state==="checking";
+    button.textContent=state==="checking" ? "Checking…" : "Refresh";
+    const notes=[];
+    if (report) {
+      notes.push("Latest source check · "+feedTime.format(new Date(report.checkedAt))+" PHT.");
+      for (const [agency,source] of Object.entries(report.sources)) {
+        if (source.status==="unavailable") notes.push(agency.toUpperCase()+" could not be updated."+
+          (source.lastSuccessAt ? " Last successful check "+feedTime.format(new Date(source.lastSuccessAt))+" PHT." : ""));
+      }
+    } else notes.push("No official prices have been saved on this device.");
+    if (state==="offline") notes.push("Update unavailable. Showing saved reports where available.");
+    status.textContent=notes.join(" ");
+  }
+  function priceRecord(row) {
+    const grade=row.grade && !row.label.toLowerCase().includes(row.grade.toLowerCase()) ? '<span>'+h(row.grade)+'</span>' : '';
+    return '<div class="source-row official-price"><div><strong>'+h(row.label)+'</strong><b>'+money(row.price)+'/kg</b></div>'+grade+
+      '<span>'+h(prices.types[row.priceType])+' · '+h(row.area)+' ('+h(prices.scopes[row.level])+')</span>'+
+      '<span>'+h(prices.periodLabel(row))+(prices.isStale(row)?' · Older report':'')+(row.statistic?' · '+h(row.statistic):'')+'</span>'+
+      '<a href="'+h(row.sourceUrl)+'" target="_blank" rel="noopener">Read '+h(row.agency)+' source</a></div>';
+  }
+  function renderPriceInfo() {
+    const container=$("#official-prices");
+    if (!container) return;
+    updatePriceStatus();
+    const item=container.dataset.item ? listings().find(row=>String(row.id)===container.dataset.item) : null;
+    if (container.dataset.item) {
+      const result=item ? prices.match(item,priceRows()) : {status:"missing"};
+      const reason={unit:"Official reports here use pesos per kilogram. This listing uses a different unit.",
+        missing:"No official farmgate report matches this product, grade, unit and location.",
+        ambiguous:"Official reports give different prices for the same period and area. Open the reports to compare their terms.",
+        stale:"The last matching report is too old for a price comparison."};
+      const details=$("#listing-price-details");
+      if (result.status==="match") {
+        const difference=Math.round((item.price-result.row.price)*100)/100;
+        details.innerHTML='<p>'+h(item.title)+' is listed at <b>'+money(item.price)+'/kg</b>. That is '+
+          (difference===0?'the same as':money(Math.abs(difference))+'/kg '+(difference<0?'below':'above'))+' the published price.</p>'+priceRecord(result.row);
+      } else details.innerHTML='<p>'+h(reason[result.status] || "This listing has no comparable farmgate report.")+'</p>'+(result.row?priceRecord(result.row):'');
+      return;
+    }
+    const type=$("#price-type").value, query=$("#price-query").value.trim().toLowerCase();
+    const rows=priceRows().filter(row=>(!type || row.priceType===type) && prices.search(row,query))
+      .sort((a,b)=>b.periodEnd.localeCompare(a.periodEnd) || a.label.localeCompare(b.label) || a.area.localeCompare(b.area));
+    const limit=Number(container.dataset.limit);
+    $("#price-count").textContent=rows.length+" price report"+(rows.length===1?"":"s");
+    $("#price-records").innerHTML=rows.length ? rows.slice(0,limit).map(priceRecord).join("") : '<p>No matching official prices.</p>';
+    $("#more-prices").hidden=rows.length<=limit;
+  }
+  function priceInfo(itemId="") {
+    const tools='<div class="price-update"><p class="small-print" id="price-update-status" role="status"></p><button type="button" class="outline" id="refresh-prices">Refresh</button></div>';
+    const filters='<div class="price-search"><label>Price type<select id="price-type"><option value="">All price types</option>'+Object.entries(prices.types).map(([key,name])=>'<option value="'+key+'">'+name+'</option>').join("")+'</select></label>'+
+      '<label>Product, place or agency<input type="search" id="price-query" placeholder="e.g. kamatis"></label></div>'+
+      '<p class="small-print" id="price-count" role="status"></p><div id="price-records"></div><button type="button" class="outline" id="more-prices">Show more reports</button>';
+    modal(itemId?"Farmgate comparison":"Official prices",'<div id="official-prices" data-item="'+h(itemId)+'" data-limit="10">'+
+      (itemId?'<div id="listing-price-details"></div><button type="button" class="outline" data-act="prices">Browse all prices</button>':'<p>Farmgate prices are paid to producers. Retail prices are paid by shoppers.</p>'+tools+filters)+(itemId?tools:'')+'</div>');
+    if (!itemId) {
+      $("#price-type").onchange=$("#price-query").oninput=()=>{ $("#official-prices").dataset.limit="10"; renderPriceInfo(); };
+      $("#more-prices").onclick=()=>{ const el=$("#official-prices"); el.dataset.limit=String(Number(el.dataset.limit)+10); renderPriceInfo(); };
+    }
+    $("#refresh-prices").onclick=()=>refreshMarketPrices(true);
+    renderPriceInfo();
+    refreshMarketPrices();
   }
   function filterDialog() {
     const options=(values,current)=>values.map(x=>'<option '+(current===x?'selected':'')+' value="'+h(x)+'">'+h(x)+'</option>').join("");
@@ -373,6 +470,7 @@
     const btn=e.target.closest("button");
     if (!btn) return;
     if (btn.hasAttribute("data-close")) dialog.close();
+    if (btn.hasAttribute("data-price-item")) priceInfo(btn.dataset.priceItem);
     if (btn.hasAttribute("data-view-photo")) viewPhoto(btn.dataset.viewPhoto);
     if (btn.dataset.availability) toggleAvailability(btn);
     if (btn.dataset.cat) { filters.category=btn.dataset.cat; document.querySelectorAll("[data-cat]").forEach(x=>x.setAttribute("aria-pressed",String(x===btn))); results(); }
@@ -433,6 +531,12 @@
   Flows.init({openAccount,localScope,role:()=>role,setRole,profile,updateProfile,connection,changeConnection,stateLabel,
     isShared,backend,myListings,sharedThreads:()=>sharedThreads,session:()=>session,listings,addListing,go,icon,toast});
   function route(focus) {
+    if (location.hash==="#prices") {
+      history.replaceState(null,"","#market");
+      show("market",focus);
+      priceInfo();
+      return;
+    }
     if (location.hash==="#film" || location.hash==="#about") {
       const about = location.hash==="#about";
       history.replaceState(null,"","#market");
@@ -448,6 +552,12 @@
       Flows.openRoles();
     }
   }
+  function refreshVisiblePrices() {
+    if (!document.hidden && (view==="market" || (dialog.open && $("#official-prices")))) refreshMarketPrices();
+  }
+  window.addEventListener("online",refreshVisiblePrices);
+  document.addEventListener("visibilitychange",refreshVisiblePrices);
+  setInterval(refreshVisiblePrices,6*3600000);
   window.addEventListener("hashchange",()=>route(true));
   route(false);
   if (backend) backend.start({
