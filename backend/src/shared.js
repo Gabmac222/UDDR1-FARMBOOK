@@ -134,11 +134,14 @@ async function createSession(config, emulator, callbacks, reportReadError) {
       const existing = await tx.get(ref);
       if (existing.exists()) {
         const previous = existing.data();
-        if (previous.ownerUid !== uid() || Object.keys(fields).some(key => fields[key] !== previous[key])) {
+        if (previous.ownerUid !== uid() || Object.keys(fields).some(key => fields[key] !== previous[key]) ||
+            item.retail?.shop !== previous.retail?.shop || item.retail?.pickup !== previous.retail?.pickup) {
           throw new Error('A different listing already uses this ID.');
         }
       } else {
-        tx.set(ref, {...fields, ownerUid:uid(), createdAt:serverTimestamp()});
+        const data = {...fields, ownerUid:uid(), createdAt:serverTimestamp()};
+        if (item.retail) data.retail = {shop:item.retail.shop, pickup:item.retail.pickup};
+        tx.set(ref, data);
       }
       return ref.id;
     });

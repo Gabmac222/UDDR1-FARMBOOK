@@ -1,6 +1,6 @@
 # UDDR1-FARMBOOK feature review
 
-Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot build 0.4.1.
+Reviewed 4 December 2026 against the Farmbook reverse pitch and Android pilot build 0.5.0.
 
 ## What a member can do today
 
@@ -12,6 +12,8 @@ Reviewed 3 December 2026 against the Farmbook reverse pitch and Android pilot bu
 | Offer supplies or capital | Sellers can post supplies and machines for rent. Investors can post a principal amount, total interest over the term, and a repayment period. |
 | Find a trading partner | Search listings by product or place. Filter by category, intent, municipality, or saved items. Open an offer to see price, unit, quantity, and seller details. |
 | Post a harvest, rental, or funding need | Choose the post type, enter the details, review, and publish. Drafts survive a reload. Shared posts reach other members. Owners can close and reopen availability. |
+| Shop by the jar, kilo or bundle | Open Retail Place to search stock, price, stall and pickup location. Farmers and sellers can review and publish a retail offer. Buyers can message the owner. |
+| Watch the feature tour | The one-minute ad introduces the four roles, retail shopping, market posts, benchmarks, deal guidance, Tawaran, advisories, and sign-in. Members can select portrait or landscape, enable captions, or read a summary. |
 | Check a price | Comparable kilogram offers for kamatis, talong, and dry palay show a difference from a published benchmark. The price panel identifies the agency, geography, unit, and reporting period. |
 | Negotiate directly | Members can send price proposals, pickup details, and quick replies in private, two-person conversations. Practice listings identify their simulated chat. |
 | Prepare a reply | Tulong sa deal explains the posted rate and quantity, computes a total when units match, and offers two Taglish questions selected with DeepSeek. Tap a question to edit it in the conversation before sending. |
@@ -43,3 +45,4 @@ The pitch proposes **20% lower production cost per hectare, 50% more working cap
 - On an Android 15 emulator, updating from the public 0.2.0 APK retained the guest identity, saved listing, and Buyer role. The 0.3.0 pilot uses the same signing certificate. All 27 packaged web files matched source and Android pilot lint passed. Physical-device field testing remains open.
 - Updating the same pilot from 0.3.0 to 0.4.0 on Android 15 retained the Farmer role and a bookmarked buying request. The installed helper calculated ₱6,000 for that request and opened an editable question in Tawaran. All 29 packaged web files matched source and Android lint reported zero issues.
 - In 0.4.1, one hosted DeepSeek V4.1 Flash request ranked all 15 trading situations. The installed Android 15 update preserved the 0.4.0 bookmark and role and displayed the new question pair offline. A 320px and 390px mobile browser showed the same pair. All 29 bundled Android web files matched source and pilot lint reported zero issues.
+- In 0.5.0, two emulator accounts exercised a retail post, search, private conversation, and the owner's availability controls. Browser checks at 320, 390 and 1440 pixels exercised both video cuts, captions, seeking and switching formats. An Android 15 pilot upgrade from 0.4.1 retained the Buyer's role and bookmark, opened the ube-jam listing and Tawaran, and displayed both film options. Android lint reported zero issues.

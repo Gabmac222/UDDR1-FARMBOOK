@@ -29,6 +29,10 @@ if (existsSync(join(root,"landing/assets"))) await copy("landing/assets","assets
 await copy("qr","qr");
 await copy("public-media/farmbook-pitch.pdf","media/farmbook-pitch.pdf");
 await copy("Farmbook - Mula sa Bukid.mp4","media/farmbook.mp4");
+for (const format of ["landscape","portrait"]) {
+  await copy("public-media/farmbook-features-"+format+"-web.mp4","media/farmbook-features-"+format+".mp4");
+}
+await copy("public-media/farmbook-features.vtt","media/farmbook-features.vtt");
 await copy("farmbook/assets","app/assets");
 await copy("farmbook/mark.svg","app/mark.svg");
 if (pages) {
@@ -40,7 +44,7 @@ if (pages) {
   const app=base+"/app/";
   await writeFile(join(out,"app/index.html"),'<!doctype html><html lang="en"><meta charset="utf-8"><title>Open Farmbook</title><meta http-equiv="refresh" content="0;url='+app+'"><script>location.replace("'+app+'"+location.search+location.hash)</script><p><a href="'+app+'">Open the Farmbook market</a></p></html>');
 } else {
-  for (const file of ["index.html","app.js","flows.js","backend-config.js","backend.js","firebase-shared.js","market-data.js","farmbook.css","flows.css","crop-catalog.js","trade-guide.js","trade-snapshot.js","accounts.css","accounts.js"]) {
+  for (const file of ["index.html","app.js","flows.js","backend-config.js","backend.js","firebase-shared.js","market-data.js","farmbook.css","flows.css","crop-catalog.js","trade-guide.js","trade-snapshot.js","accounts.css","accounts.js","film.css","film.js"]) {
     await copy("farmbook/"+file,"app/"+file);
   }
 }

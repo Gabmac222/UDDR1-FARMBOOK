@@ -34,5 +34,16 @@ window.FarmbookData = (() => {
     image: picture ? "assets/" + picture + ".webp" : "",
     person: people[role].name, place: people[role].place
   }));
+  listings.push(
+    {id:"retail-ubejar", title:"Ube jam", category:"Crops", kind:"Selling", price:120, unit:"jar", quantity:"12 jars",
+      role:"Seller", person:"Mila Santos", place:"Quezon City", image:"assets/ubejam.webp", detail:"250 g per jar. Message the seller to confirm a pickup time.",
+      retail:{shop:"Coco Harvest Stall", pickup:"Saturday market pickup counter"}},
+    {id:"retail-kamatis", title:"Kamatis", category:"Crops", kind:"Selling", price:35, unit:"kg", quantity:"8 kg",
+      role:"Farmer", person:"Lito Ramos", place:"Bayambang", image:"assets/tomatoes.webp", detail:"Ripe tomatoes sold by the kilo.",
+      retail:{shop:"Lito’s Gulayan", pickup:"Vegetable stalls, public market"}},
+    {id:"retail-bigas", title:"Bigas", category:"Crops", kind:"Selling", price:55, unit:"kg", quantity:"18 kg",
+      role:"Seller", person:"Rosa Cruz", place:"Makati", image:"assets/rice.webp", detail:"Locally milled rice. Bring your own bag.",
+      retail:{shop:"Rosa’s Bigasan", pickup:"Barangay market entrance"}}
+  );
   return {people, benchmarks, listings};
 })();

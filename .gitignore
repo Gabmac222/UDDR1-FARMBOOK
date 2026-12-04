@@ -17,3 +17,6 @@ dist-site/
 *.pptx
 *.docx
 *.apk
+public-media/farmbook-features-landscape.mp4
+public-media/farmbook-features-portrait.mp4
+public-media/*-web.tmp.mp4

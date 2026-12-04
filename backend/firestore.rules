@@ -6,6 +6,13 @@ service cloud.firestore {
     function listing(id) { return get(/databases/$(database)/documents/farmbookListings/$(id)).data; }
     function thread(id) { return get(/databases/$(database)/documents/farmbookThreads/$(id)).data; }
     function member(data) { return signedIn() && request.auth.uid in data.members; }
+    function validRetail(data) {
+      return !('retail' in data) ||
+        (data.retail is map && data.retail.keys().hasOnly(['shop','pickup'])
+        && bounded(data.retail.shop,60) && bounded(data.retail.pickup,100)
+        && data.role in ['Farmer','Seller'] && data.category == 'Crops' && data.kind == 'Selling'
+        && data.unit in ['kg','jar','piece','bundle','sack']);
+    }
 
     // Profiles are private account preferences. They never grant marketplace privileges.
     match /farmbookProfiles/{uid} {
@@ -19,7 +26,8 @@ service cloud.firestore {
     match /farmbookListings/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && id.matches('post-[A-Za-z0-9-]{1,70}')
-        && request.resource.data.keys().hasOnly(['title','category','kind','price','unit','quantity','place','person','role','image','detail','ownerUid','createdAt'])
+        && request.resource.data.keys().hasOnly(['title','category','kind','price','unit','quantity','place','person','role','image','detail','ownerUid','createdAt','retail'])
+        && validRetail(request.resource.data)
         && request.resource.data.ownerUid == request.auth.uid && request.resource.data.createdAt == request.time
         && request.resource.data.category in ['Crops','Equipment','Livestock','Capital','Inputs']
         && request.resource.data.role in ['Farmer','Buyer','Seller','Investor']

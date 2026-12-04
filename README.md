@@ -24,6 +24,10 @@ Farmbook is a mobile marketplace for Filipino farmers, buyers, suppliers, and in
 
 Download **Farmbook.apk** from the latest GitHub release and install it on Android 8.0 or later. With Android platform tools and a USB-connected test device, run `adb install -r Farmbook.apk`. Android may ask you to allow installation from the app that opened the APK.
 
+In **Market → Retail Place**, look for tingi items by product, stall, or pickup point. The sample Ube jam listing shows ₱120 per jar, 12 jars in stock, and the pickup counter in Quezon City. Use **Chat / Tawad** to arrange a purchase. Farmers and sellers can choose **Post retail item**, enter the stall, pickup point, stock and unit price, then review and publish. [Open Retail Place](https://uddr1-farmbook.web.app/app/#retail)
+
+**From harvest to pickup** is the one-minute feature tour for farmers, buyers, sellers and investors. Open it from Market or the role menu. The player includes portrait and landscape cuts, captions and a written tour. The APK streams the selected cut on demand. [Watch in Farmbook](https://uddr1-farmbook.web.app/app/#film)
+
 Choose **Sign in → Register** in the shared market to keep access to your listings and private chats across phones. Enter a display name, municipality, role, email and password, then open the verification link in your email. **Forgot password?** sends a recovery link. A guest who registers keeps the same market identity. Use the role pill at the top to choose Farmer, Buyer, Seller, or Investor. **Profile & market connection** sets the name and municipality other members see. **My listings** lets you mark an offer unavailable or make it available again.
 
 To try a real exchange, use the APK on one device and a separate browser profile or another phone for the buyer. Choose **Shared Farmbook market** on both. Post a crop from the first device, open that listing on the second, and tap **Chat / Tawad**. Replies arrive in the seller’s **Chat** tab. Switching roles on one installation keeps the same account. Registered members can sign back in after clearing storage. A guest must register before clearing storage to retain access to their account.
@@ -101,7 +105,7 @@ The APK is written to `android/app/build/outputs/apk/pilot/app-pilot.apk`. Gradl
 
 ## Edit the ad
 
-The editable Remotion composition and its bundled footage, fonts, and score are under `farmbook-ad/`. Run `npm ci` there, then `npm run studio` to preview or `npm run render` to export the MP4.
+The Remotion compositions, app captures, narration and music are under `farmbook-ad/`. Run `npm ci` there, then `npm run studio` to preview. Use `npm run render` for the original ad or `npm run render:features` for both HD cuts of **From harvest to pickup**. You can also render each with `render:features:landscape` or `render:features:portrait`. From the workspace root, `node scripts/encode-feature-streams.mjs` uses FFmpeg to create the smaller 720p MP4s that the site serves. The HD masters and English caption track are attached to the [0.5.0 release](https://github.com/Gabmac222/UDDR1-FARMBOOK/releases/tag/v0.5.0).
 
 ## Build the public site
 

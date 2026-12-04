@@ -106,7 +106,7 @@
     if (registered()) await backend.saveProfile({name,place,role});
     else if (isShared() && !session.uid) throw new Error("Wait for the market to connect.");
     personal = {name,place}; save(scopedKey("profile"),personal);
-    header(); if(view==="market") market();
+    header(); if(inMarket()) market();
   }
   function changeConnection(value) {
     try {
@@ -125,6 +125,14 @@
   }
   const emptyFilters = () => ({category:"All",kind:"All",place:"All",saved:false,mine:false,opportunities:false,query:""});
   let filters = emptyFilters();
+  let marketSpace = "market";
+  const inMarket = () => view==="market" || view==="retail";
+  function enterMarketSpace(next) {
+    if (next===marketSpace) return;
+    marketSpace=next;
+    filters=emptyFilters();
+    $("#search").value="";
+  }
   const workspaces = {
     Farmer:{title:"Ang iyong",accent:"Palengke.",description:"Sell your harvest, find buyers, or ask for farm support.", primary:"Sell my harvest",intent:"cropSale",browse:"Find crop buyers",match:i=>i.kind==="Buying" && i.category==="Crops"},
     Buyer:{title:"Buyer",accent:"market.",description:"Set your buying price and find growers who can supply your order.",primary:"Post buying request",intent:"cropBuy",browse:"Find crop sellers",match:i=>i.kind==="Selling" && i.category==="Crops"},
@@ -147,7 +155,7 @@
     accountButton.classList.toggle("member",registered());
     $("#role-pill").innerHTML = icon(({Farmer:"sprout",Buyer:"market",Seller:"tractor",Investor:"coins"})[role],19)+'<span>'+role+'</span>'+icon("chevron",15);
     $("#role-pill").setAttribute("aria-label","Choose your role. Current role "+role);
-    $("#navigation").innerHTML = Object.entries(views).map(([key,[name,sub,glyph]]) => '<a href="#'+key+'" '+(view===key?'aria-current="page"':'')+'>'+icon(glyph,22)+'<span>'+name+'<small>'+sub+'</small></span></a>').join("");
+    $("#navigation").innerHTML = Object.entries(views).map(([key,[name,sub,glyph]]) => '<a href="#'+key+'" '+((view===key || (key==="market" && view==="retail"))?'aria-current="page"':'')+'>'+icon(glyph,22)+'<span>'+name+'<small>'+sub+'</small></span></a>').join("");
   }
   function showPost() {
     if (isShared() && !session.uid) {
@@ -159,10 +167,11 @@
     Flows.renderPost($("#main"));
   }
   function show(viewName,focus=false) {
-    view = Object.hasOwn(views,viewName) ? viewName : "market";
+    view = viewName==="retail" || Object.hasOwn(views,viewName) ? viewName : "market";
+    if (inMarket()) enterMarketSpace(view);
     header();
-    document.title = "Farmbook · "+views[view][1];
-    if (view==="market") market();
+    document.title = "Farmbook · "+(view==="retail" ? "Retail Place" : views[view][1]);
+    if (inMarket()) market();
     else if (view==="post") showPost();
     else ({chat:Flows.renderChat,advisory:Flows.renderAdvisory})[view]($("#main"));
     if (focus) { $("#main").focus({preventScroll:true}); window.scrollTo(0,0); }
@@ -182,7 +191,7 @@
     if (isShared() && !session.uid) pendingRole=next;
     else save(scopedKey("role"),role);
     filters=emptyFilters(); $("#search").value="";
-    if (view==="market" && location.hash!=="#welcome") show("market"); else go("market");
+    if (inMarket() && location.hash!=="#welcome") show(view); else go("market");
   }
   async function addListing(item) {
     if (isShared()) {
@@ -196,13 +205,22 @@
   }
   function market() {
     const identity=profile(), work=workspaces[role];
-    $("#main").innerHTML='<section class="hero"><div class="hero-content"><p class="greeting">'+icon("sun",18)+' MAGANDANG ARAW, '+h(identity.short.toLocaleUpperCase())+'</p><h1>'+work.title+' <em>'+work.accent+'</em></h1><p class="hero-sub">'+work.description+'</p><div class="workspace-actions"><button class="hero-action" data-act="role-post">'+icon("plus",19)+' '+work.primary+'</button><button class="hero-secondary" data-act="opportunities">'+work.browse+'</button></div></div><span class="hero-location">'+icon("pin",16)+h(identity.place)+', PH</span></section>'+
+    const retail=view==="retail";
+    const switcher='<nav class="market-spaces" aria-label="Market sections"><a href="#market" '+(!retail?'aria-current="page"':'')+'>'+icon("sprout",17)+' Farm market</a><a href="#retail" '+(retail?'aria-current="page"':'')+'>'+icon("market",17)+' Retail Place</a></nav>';
+    if (retail) {
+      const post=(role==="Farmer" || role==="Seller") ? '<div class="workspace-actions"><button class="hero-action" data-act="retail-post">'+icon("plus",18)+' Post retail item</button></div>' : '';
+      $("#main").innerHTML=switcher+'<section class="hero retail-hero"><div class="hero-content"><h1>Retail <em>Place.</em></h1><p class="hero-sub">Bili ng tingi. Shop farm goods by the kilo, jar or bundle for local pickup.</p>'+post+'</div></section><section class="feed retail-feed" aria-labelledby="feed-title"><div class="section-heading"><div class="feed-title"><h2 id="feed-title">Shop local</h2><span id="feed-count" aria-live="polite"></span></div><button class="outline filter-button" data-act="filter">'+icon("filter",18)+' Filters'+(countFilters()?' ('+countFilters()+')':'')+'</button></div><div id="cards"></div><button class="market-connection" data-act="settings">Market connection · <span id="market-connection">'+stateLabel()+'</span></button></section>';
+      results();
+      return;
+    }
+    $("#main").innerHTML=switcher+'<section class="hero"><div class="hero-content"><p class="greeting">'+icon("sun",18)+' MAGANDANG ARAW, '+h(identity.short.toLocaleUpperCase())+'</p><h1>'+work.title+' <em>'+work.accent+'</em></h1><p class="hero-sub">'+work.description+'</p><div class="workspace-actions"><button class="hero-action" data-act="role-post">'+icon("plus",19)+' '+work.primary+'</button><button class="hero-secondary" data-act="opportunities">'+work.browse+'</button></div></div><span class="hero-location">'+icon("pin",16)+h(identity.place)+', PH</span></section>'+
     '<div class="market-layout"><section class="feed" aria-labelledby="feed-title"><div class="section-heading"><div class="feed-title"><h2 id="feed-title">Market feed</h2><span id="feed-count" aria-live="polite"></span></div><button class="outline filter-button" data-act="filter">'+icon("filter",18)+' Filters'+(countFilters()?' ('+countFilters()+')':'')+'</button></div><div class="chips" aria-label="Listing category">'+Object.entries(categoryIcons).map(([name,glyph])=>'<button data-cat="'+name+'" aria-pressed="'+(filters.category===name)+'">'+icon(glyph,17)+(name==="All"?"All listings":name)+'</button>').join("")+'</div>'+(filters.opportunities?'<button class="match-summary" data-act="reset">'+work.browse+' · Show all listings</button>':'')+'<div id="cards"></div><button class="market-connection" data-act="settings">Market connection · <span id="market-connection">'+stateLabel()+'</span></button></section>'+sidebar()+'</div>';
     results();
   }
   function sidebar() {
     return '<aside class="side"><section class="panel watch"><div class="panel-heading"><span class="panel-glyph">'+icon("chart",23)+'</span><h2>Farmgate watch</h2><button class="icon-button" data-act="prices" aria-label="About these farmgate prices">'+icon("info",17)+'</button></div><p class="panel-sub">DA &amp; PSA benchmarks · Q3 2026</p><div class="rate-list">'+Object.entries(benchmarks).map(([key,b])=>'<div class="rate"><span class="crop-icon '+key+'">'+icon(b.icon,23)+'</span><div><strong>'+b.name+'</strong><small>'+b.en+'</small></div><b>'+money(b.price)+'<small>/kg</small></b></div>').join("")+'</div><button class="panel-footer" data-act="prices">View price sources '+icon("next",16)+'</button></section>'+
-    '<section class="panel notice"><div class="notice-label">'+icon("shield",17)+' GOVERNMENT ADVISORY</div><h2>El Niño outlook</h2><p>Check the PAGASA outlook before planning your next planting.</p><button data-act="weather">Read advisory '+icon("next",16)+'</button></section></aside>';
+    '<section class="panel notice"><div class="notice-label">'+icon("shield",17)+' GOVERNMENT ADVISORY</div><h2>El Niño outlook</h2><p>Check the PAGASA outlook before planning your next planting.</p><button data-act="weather">Read advisory '+icon("next",16)+'</button></section>'+
+    '<button type="button" class="panel feature-film-link" data-act="film" aria-haspopup="dialog"><img src="assets/features-portrait.webp" alt="" width="55" height="62" loading="lazy"><span><strong>From harvest to pickup</strong><small>Watch the Farmbook feature tour</small></span><span class="film-play" aria-hidden="true">▶</span></button></aside>';
   }
   function score(item) {
     const real=Boolean(item.ownerUid || custom.some(x=>x.id===item.id));
@@ -213,6 +231,7 @@
     return item.ownerUid ? item.ownerUid===session.uid : custom.some(row=>row.id===item.id);
   }
   function myListings() {
+    enterMarketSpace("market");
     filters={...emptyFilters(),mine:true}; $("#search").value="";
     go("market");
     requestAnimationFrame(()=>$(".feed")?.scrollIntoView({block:"start"}));
@@ -225,18 +244,19 @@
     try {
       if (item.ownerUid) await backend.setAvailability(item,available);
       else { item.closed=!available; save("listings",custom); }
-      if (view==="market") results();
+      if (inMarket()) results();
       toast(available?"Listing is available again":"Listing marked unavailable");
     } catch { btn.disabled=false; toast("Could not update availability. Try again."); }
   }
   function matches(item) {
+    if (view==="retail" ? !item.retail : item.retail && !filters.mine && !filters.saved) return false;
     return (!filters.opportunities || workspaces[role].match(item))
       && (filters.mine ? isMine(item) : !item.closed)
       && (filters.category==="All" || item.category===filters.category)
       && (filters.kind==="All" || item.kind===filters.kind)
       && (filters.place==="All" || item.place===filters.place)
       && (!filters.saved || saved.includes(item.id))
-      && [item.title,item.place,item.person,item.category,item.kind,item.detail].join(" ").toLowerCase().includes(filters.query.trim().toLowerCase());
+      && [item.title,item.place,item.person,item.category,item.kind,item.detail,item.retail?.shop,item.retail?.pickup].join(" ").toLowerCase().includes(filters.query.trim().toLowerCase());
   }
   function results() {
     const list=listings().filter(matches).sort((a,b)=>score(a)-score(b));
@@ -244,7 +264,7 @@
     $("#cards").innerHTML=list.length?list.map(card).join(""):'<div class="empty">'+icon("search",31)+'<h3>No matching listings</h3><p>Try another crop, municipality, or category.</p><button class="outline" data-act="reset">Clear filters</button></div>';
   }
   function benchmarkFor(item) {
-    if (item.unit!=="kg") return;
+    if (item.retail || item.unit!=="kg") return;
     const key=item.benchmark || ({kamatis:"tomato",tomato:"tomato",talong:"eggplant",eggplant:"eggplant","dry palay":"palay"})[String(item.title).trim().toLowerCase()];
     return benchmarks[key];
   }
@@ -263,7 +283,9 @@
     const description=item.detail ? '<details class="listing-details"><summary>'+detailLabel+'</summary><p>'+h(item.detail)+'</p></details>' : '';
     const detail='<div class="listing-tools">'+description+'<button type="button" class="deal-guide-link" aria-haspopup="dialog" data-guide="'+h(item.id)+'">'+icon("chat",15)+' Tulong sa deal</button></div>';
     const photo=/^assets\/[a-z0-9_-]+\.webp$/i.test(imagePath)?'<img src="'+h(imagePath)+'" loading="lazy" alt="">':'<span class="photo-art">'+icon(categoryIcons[item.category],68)+'</span>';
-    return '<article class="listing"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(isShared() && !item.ownerUid?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+(item.kind==="Buying"?'<span class="budget-label">Budget </span>':'')+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div>'+detail+'<div class="item-bottom">'+comparison(item)+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
+    const retailInfo=item.retail ? '<div class="retail-pickup"><strong>'+h(item.retail.shop)+'</strong><span>'+icon("pin",14)+' Pickup · '+h(item.retail.pickup)+'</span></div>' : '';
+    const sample=!item.ownerUid && (isShared() || (item.retail && seed.some(row=>row.id===item.id)));
+    return '<article class="listing'+(item.retail?' retail-card':'')+'"><div class="listing-photo '+h(item.category.toLowerCase())+'">'+photo+'<span class="kind '+(item.kind==="Selling" || item.kind==="For rent"?"offer":"request")+'">'+icon(kindIcon,14)+h(item.retail ? "Tingi · Retail" : item.kind)+'</span><button class="save" data-save="'+h(item.id)+'" aria-label="'+(isSaved?'Unsave ':'Save ')+h(item.title)+'" aria-pressed="'+isSaved+'">'+icon("bookmark",18)+'</button></div><div class="listing-body"><div class="item-meta">'+icon("pin",14)+h(item.place)+'<span>·</span>'+h(item.person)+(sample?'<span>· Sample</span>':'')+(benchmarkFor(item)?'<span>·</span><b>'+h(item.quantity)+'</b>':'')+'</div><div class="item-heading"><h3>'+h(item.title)+'</h3><strong>'+(item.kind==="Buying"?'<span class="budget-label">Budget </span>':'')+money(item.price)+'<small> / '+h(item.unit)+'</small></strong></div>'+retailInfo+detail+'<div class="item-bottom">'+(item.retail?'<span class="neutral-meta">'+icon("stock",14)+h(item.quantity)+(item.closed?' listed':' in stock')+'</span>':comparison(item))+'<button class="chat-btn" data-chat="'+h(item.id)+'">'+icon("chat",16)+(item.ownerUid && item.ownerUid===session.uid?" View chats":" Chat / Tawad")+'</button></div>'+manage+'</div></article>';
   }
   const dialog=$("#market-dialog");
   function modal(title,body) {
@@ -275,13 +297,16 @@
   }
   function filterDialog() {
     const options=(values,current)=>values.map(x=>'<option '+(current===x?'selected':'')+' value="'+h(x)+'">'+h(x)+'</option>').join("");
-    modal("Filter listings",'<form id="filter-form"><label>Listing type<select name="kind">'+options(["All","Selling","Buying","Looking for","For rent","Funding"],filters.kind)+'</select></label><label>Municipality or city<select name="place">'+options(["All",...new Set(listings().map(x=>x.place))],filters.place)+'</select></label><label class="check"><input type="checkbox" name="saved" '+(filters.saved?'checked':'')+'> Show saved listings only</label><label class="check"><input type="checkbox" name="mine" '+(filters.mine?'checked':'')+'> My listings, including unavailable</label><div class="filter-actions"><button class="outline" type="button" data-act="reset">Reset all</button><button class="primary" type="submit">Show listings</button></div></form>');
+    const retail=view==="retail";
+    const places=listings().filter(x=>retail ? x.retail : !x.retail || filters.mine || filters.saved).map(x=>x.place);
+    const kindField=retail ? '' : '<label>Listing type<select name="kind">'+options(["All","Selling","Buying","Looking for","For rent","Funding"],filters.kind)+'</select></label>';
+    modal(retail?"Filter retail items":"Filter listings",'<form id="filter-form">'+kindField+'<label>Municipality or city<select name="place">'+options(["All",...new Set(places)],filters.place)+'</select></label><label class="check"><input type="checkbox" name="saved" '+(filters.saved?'checked':'')+'> Show saved listings only</label><label class="check"><input type="checkbox" name="mine" '+(filters.mine?'checked':'')+'> My listings, including unavailable</label><div class="filter-actions"><button class="outline" type="button" data-act="reset">Reset all</button><button class="primary" type="submit">Show listings</button></div></form>');
   }
   function reset() { filters=emptyFilters();$("#search").value="";if(dialog.open)dialog.close(); market(); }
   document.addEventListener("submit", e=>{
     if (e.target.id!=="filter-form") return;
     e.preventDefault(); const data=new FormData(e.target);
-    filters.kind=data.get("kind");filters.place=data.get("place");filters.saved=data.has("saved");filters.mine=data.has("mine");
+    filters.kind=data.get("kind") || "All";filters.place=data.get("place");filters.saved=data.has("saved");filters.mine=data.has("mine");
     dialog.close();market();$(".filter-button").focus();
   });
   document.addEventListener("click", e=>{
@@ -310,14 +335,15 @@
       if(item) Flows.openChat(item);
     }
     const action=btn.dataset.act;
-    if (action==="role-post") {
+    if (action==="retail-post" || action==="role-post") {
       if (isShared() && !session.uid) { go("post"); return; }
-      Flows.startPost(workspaces[role].intent);
+      Flows.startPost(action==="retail-post" ? "retailSale" : workspaces[role].intent);
     }
     if (action==="opportunities") {
       filters={...emptyFilters(),opportunities:true}; $("#search").value=""; market();
       $(".feed").scrollIntoView({block:"start"});
     }
+    if (action==="film") Flows.openFeatureFilm(true);
     if (action==="prices") priceInfo();
     if (action==="filter") filterDialog();
     if (action==="reset") reset();
@@ -327,7 +353,7 @@
   dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
   $("#search").addEventListener("input",e=>{
     filters.query=e.target.value;
-    if (view!=="market") { history.pushState(null,"","#market"); show("market"); } else results();
+    if (!inMarket()) { history.pushState(null,"","#"+marketSpace); show(marketSpace); } else results();
     if (filters.query.trim()) {
       const feed=$(".feed");
       if (feed && feed.getBoundingClientRect().top>innerHeight*0.7) feed.scrollIntoView({block:"start"});
@@ -346,6 +372,12 @@
   Flows.init({openAccount,localScope,role:()=>role,setRole,profile,updateProfile,connection,changeConnection,stateLabel,
     isShared,backend,myListings,sharedThreads:()=>sharedThreads,session:()=>session,listings,addListing,go,icon,toast});
   function route(focus) {
+    if (location.hash==="#film") {
+      history.replaceState(null,"","#market");
+      show("market",focus);
+      Flows.openFeatureFilm(false);
+      return;
+    }
     show(location.hash.slice(1),focus);
     const firstMarketVisit = !focus && view==="market" && !previousRole &&
       !load("welcomeSeen", false) && !personal.name && !custom.length && !saved.length;
@@ -369,13 +401,13 @@
       session=next; restoreMemberState(); header(); refreshNetwork(); FarmbookAccounts.sync();
       if (view==="post" && (oldRole!==role || previousSession.uid!==session.uid || (!session.uid && previousSession.mode!==session.mode))) showPost();
       if (previousSession.uid!==session.uid || oldRole!==role || oldName!==personal.name || oldPlace!==personal.place) {
-        if (view==="market") market();
+        if (inMarket()) market();
 
       }
     },
     onListings(rows) {
       sharedListings=rows;
-      if (view==="market" && $("#cards")) results();
+      if (inMarket() && $("#cards")) results();
     },
     onThreads(rows) {
       sharedThreads=rows;

@@ -28,6 +28,15 @@ test('two members can negotiate a shared listing and keep messages private', asy
   const path = 'farmbookListings/' + id;
   const listing = {title:'Ube', category:'Crops', kind:'Selling', price:50, unit:'kg', quantity:'2 kg', place:'Bayambang', person:'Test grower', role:'Farmer', image:'', detail:'', ownerUid:owner.uid, createdAt:serverTimestamp()};
   await setDoc(doc(owner.db,path),listing);
+  const retailId='post-'+crypto.randomUUID();
+  const retailPath='farmbookListings/'+retailId;
+  const shop={shop:'Sample grower stall',pickup:'Market pickup counter'};
+  await setDoc(doc(owner.db,retailPath),{...listing,retail:shop});
+  assert.deepEqual((await getDoc(doc(buyer.db,retailPath))).data().retail,shop);
+  const invalidRetail=doc(owner.db,'farmbookListings','post-'+crypto.randomUUID());
+  for (const bad of [{retail:{shop:'Stall'}},{retail:{...shop,pickup:''}},{role:'Buyer'},{kind:'Buying'},{unit:'loan'}]) {
+    await assert.rejects(setDoc(invalidRetail,{...listing,retail:shop,...bad}),{code:'permission-denied'});
+  }
   assert.equal((await getDoc(doc(buyer.db,path))).data().title, 'Ube');
   await assert.rejects(getDoc(doc(guest.db,path)), {code:'permission-denied'});
   await assert.rejects(setDoc(doc(other.db,path), {...listing,price:1}), {code:'permission-denied'});

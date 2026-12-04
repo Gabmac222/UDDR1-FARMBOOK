@@ -144,3 +144,18 @@ main{padding-top:14px}.hero{min-height:208px;padding:22px 20px;align-items:start
 .listing-tools .listing-details[open]{flex-basis:100%}
 .deal-guide-link{display:inline-flex;align-items:center;gap:.35rem;color:var(--green);font-size:.86rem;font-weight:650;min-height:44px;padding:0}
 .deal-guide-link:hover{text-decoration:underline}
+
+.market-spaces{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;margin:0 0 12px;border:1px solid var(--line);border-radius:13px;background:#eef2e9}
+.market-spaces a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;border-radius:10px;font-size:.92rem;font-weight:700;text-decoration:none;color:#35523e}
+.market-spaces a[aria-current=page]{background:#fff;box-shadow:0 1px 3px #253e2729;color:#14492e}
+.hero.retail-hero{min-height:158px;padding-block:24px;background-image:linear-gradient(90deg,#153922 4%,#153922f2 23%,#163b24bb 54%,#173f2540),url("assets/tomatoes.webp");background-size:cover;background-position:center 48%}
+.retail-hero::before{display:none}
+.retail-hero .hero-sub{max-width:48ch}
+.retail-feed{margin-top:22px}
+.retail-feed #cards{margin-top:14px}
+.retail-pickup{display:grid;gap:4px;padding:0 0 9px;font-size:.88rem;overflow-wrap:anywhere}
+.retail-pickup strong{color:#254a31}
+.retail-pickup span{display:flex;align-items:baseline;gap:5px;color:var(--muted)}
+.retail-pickup span svg{align-self:center}
+@media(min-width:960px){.retail-feed #cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.market-spaces{width:100%}.market-spaces a{flex:1}.hero.retail-hero{min-height:120px;padding-block:20px}.retail-feed{margin-top:18px}}
